@@ -298,7 +298,16 @@
             return {
                 familyCode: '',
                 theme: 'light',
-                profile: { name: 'Rosalia', sex: 'girl', photoUrl: '', birthDate: '', weightKg: '5', heightCm: '58' },
+                profile: {
+                    name: 'Rosalia',
+                    sex: 'girl',
+                    photoUrl: '',
+                    birthDate: '',
+                    birthWeightKg: '3.2',
+                    birthHeightCm: '49',
+                    weightKg: '5',
+                    heightCm: '58'
+                },
                 growthHistory: [],
                 sleepStart: null,
                 logs: [],
@@ -466,6 +475,22 @@
             return series[idx];
         }
 
+        function getCarnetBandSeries(series, agesMonths, factorLow = 0.86, factorHigh = 1.14) {
+            const sex = state.profile.sex === 'boy' ? 'boy' : 'girl';
+            const base = AMELI_WEIGHT === series
+                ? (AMELI_WEIGHT[sex] || AMELI_WEIGHT.girl)
+                : (AMELI_HEIGHT[sex] || AMELI_HEIGHT.girl);
+            return agesMonths.map(m => {
+                if (m === null || isNaN(m)) return null;
+                const idx = Math.min(base.length - 1, Math.max(0, Math.round(m)));
+                const ref = base[idx];
+                return {
+                    low: Number((ref * factorLow).toFixed(2)),
+                    high: Number((ref * factorHigh).toFixed(2))
+                };
+            });
+        }
+
         function formatDuration(ms) {
             const totalSec = Math.max(0, Math.floor(ms / 1000));
             const h = Math.floor(totalSec / 3600);
@@ -494,6 +519,43 @@
             return d.toISOString().slice(0, 16);
         }
 
+        function getCurrentMeasurements() {
+            const sorted = [...(state.growthHistory || [])]
+                .filter(g => !g.isBirth)
+                .sort((a, b) => a.date.localeCompare(b.date) || ((a.updatedAt || 0) - (b.updatedAt || 0)));
+            const lastW = [...sorted].reverse().find(g => typeof g.weightKg === 'number' && !isNaN(g.weightKg) && g.weightKg > 0);
+            const lastH = [...sorted].reverse().find(g => typeof g.heightCm === 'number' && !isNaN(g.heightCm) && g.heightCm > 0);
+            return {
+                weightKg: lastW ? lastW.weightKg : (state.profile.weightKg || state.profile.birthWeightKg || ''),
+                heightCm: lastH ? lastH.heightCm : (state.profile.heightCm || state.profile.birthHeightCm || '')
+            };
+        }
+
+        function syncProfileFromLatestGrowth() {
+            const current = getCurrentMeasurements();
+            if (current.weightKg !== '') state.profile.weightKg = String(current.weightKg);
+            if (current.heightCm !== '') state.profile.heightCm = String(current.heightCm);
+        }
+
+        function ensureInitialGrowthEntry() {
+            const birthDate = state.profile.birthDate;
+            const bw = parseFloat(state.profile.birthWeightKg);
+            const bh = parseFloat(state.profile.birthHeightCm);
+            if (!birthDate || (isNaN(bw) && isNaN(bh))) return;
+            const exists = (state.growthHistory || []).some(g => g.id === 'growth_birth' || g.isBirth);
+            if (!exists) {
+                state.growthHistory.push({
+                    id: 'growth_birth',
+                    date: birthDate,
+                    weightKg: !isNaN(bw) && bw > 0 ? bw : null,
+                    heightCm: !isNaN(bh) && bh > 0 ? bh : null,
+                    isBirth: true,
+                    note: 'Naissance',
+                    updatedAt: Date.now()
+                });
+            }
+        }
+
         function sanitizePhotoUrl(url) {
             const trimmed = (url || '').trim();
             if (!trimmed) return '';
@@ -509,10 +571,7 @@
             const img = document.getElementById('avatarImg');
             const emoji = document.getElementById('avatarEmoji');
             if (img) img.classList.add('hidden');
-            if (emoji) {
-                emoji.textContent = state.profile.sex === 'boy' ? '👦' : '👶';
-                emoji.classList.remove('hidden');
-            }
+            if (emoji) emoji.classList.remove('hidden');
         }
 
         function renderHeader() {
@@ -530,11 +589,12 @@
                 handleAvatarError();
                 if (emoji) emoji.textContent = fallbackEmoji;
             }
+            const current = getCurrentMeasurements();
             const parts = [];
             const ageLabel = formatAgeDetailed();
             if (ageLabel) parts.push(ageLabel);
-            if (state.profile.weightKg) parts.push(`${state.profile.weightKg} kg`);
-            if (state.profile.heightCm) parts.push(`${state.profile.heightCm} cm`);
+            if (current.weightKg) parts.push(`${current.weightKg} kg`);
+            if (current.heightCm) parts.push(`${current.heightCm} cm`);
             document.getElementById('headerAge').textContent = parts.length ? parts.join(' • ') : 'Appuyez pour régler';
         }
 
@@ -663,7 +723,8 @@
             });
             if (state.sleepStart) sleepMs += Math.max(0, Date.now() - Math.max(state.sleepStart, dayTs));
 
-            const weight = Number(state.profile.weightKg) || 5;
+            const current = getCurrentMeasurements();
+            const weight = parseFloat(current.weightKg) || 5;
             const goalMl = Math.round(weight * 150);
             const pct = goalMl > 0 ? Math.min(100, Math.round((milkToday / goalMl) * 100)) : 0;
 
@@ -673,32 +734,40 @@
             document.getElementById('milkPctText').textContent = `${pct} % de l'objectif`;
             document.getElementById('milkGoalText').textContent = `Objectif : ${goalMl} ml`;
 
-            const lastBottle = [...(state.logs || [])].filter(l => l.type === 'bottle').sort((a, b) => b.ts - a.ts)[0];
-            if (lastBottle) {
-                const nextTs = lastBottle.ts + 3 * 3600 * 1000;
-                const avgAmt = lastBottle.amount || 120;
-                document.getElementById('statLastFeed').textContent = `Environ ${avgAmt} ml vers ${formatHM(nextTs)} (dernier : ${avgAmt} ml à ${formatHM(lastBottle.ts)}).`;
+            const bottles = [...(state.logs || [])].filter(l => l.type === 'bottle').sort((a, b) => b.ts - a.ts);
+            if (bottles.length) {
+                const last = bottles[0];
+                const avg = Math.round(bottles.slice(0, 5).reduce((s, b) => s + (Number(b.amount) || 0), 0) / Math.min(5, bottles.length)) || 120;
+                const nextTs = last.ts + 3 * 3600 * 1000;
+                document.getElementById('statLastFeed').textContent = `Environ ${avg} ml vers ${formatHM(nextTs)} (dernier : ${last.amount || 0} ml à ${formatHM(last.ts)}).`;
             } else {
                 document.getElementById('statLastFeed').textContent = "Aucun biberon enregistré aujourd'hui.";
             }
 
-            const predEl = document.getElementById('sleepPredText');
+            const sleepPredEl = document.getElementById('sleepPredText');
             if (state.sleepStart) {
-                predEl.textContent = 'Bébé dort actuellement';
+                sleepPredEl.textContent = 'Bébé dort actuellement';
             } else {
-                const lastSleep = [...(state.logs || [])].filter(l => l.type === 'sleep' && l.endTs).sort((a, b) => b.endTs - a.endTs)[0];
-                predEl.textContent = lastSleep ? `Prochaine sieste vers ${formatHM(lastSleep.endTs + 90 * 60000)}` : "Fenêtre d'éveil estimée";
+                const sleeps = [...(state.logs || [])].filter(l => l.type === 'sleep' && l.endTs).sort((a, b) => b.endTs - a.endTs);
+                if (sleeps.length) {
+                    const estTs = sleeps[0].endTs + 90 * 60 * 1000;
+                    sleepPredEl.textContent = `Prochaine sieste vers ${formatHM(estTs)}`;
+                } else {
+                    sleepPredEl.textContent = "Fenêtre d'éveil estimée";
+                }
             }
 
-            const mins = Math.round(sleepMs / 60000);
-            document.getElementById('statSleep24h').textContent = mins >= 60 ? `${Math.floor(mins / 60)}h${String(mins % 60).padStart(2, '0')}` : `${mins} min`;
+            const sleepMin = Math.round(sleepMs / 60000);
+            document.getElementById('statSleep24h').textContent = sleepMin >= 60
+                ? `${Math.floor(sleepMin / 60)}h${String(sleepMin % 60).padStart(2, '0')}`
+                : `${sleepMin} min`;
             document.getElementById('statDiapersToday').textContent = String(diapersToday);
         }
 
-        function setFilter(f) {
-            activeFilter = f;
+        function setFilter(filter) {
+            activeFilter = filter;
             document.querySelectorAll('.filter-btn').forEach(btn => {
-                const active = btn.dataset.filter === f;
+                const active = btn.dataset.filter === filter;
                 btn.className = active
                     ? 'filter-btn px-2.5 py-1 rounded-xl text-xs font-bold bg-slate-900 text-white dark:bg-white dark:text-slate-900'
                     : 'filter-btn px-2.5 py-1 rounded-xl text-xs font-bold bg-[#F3EFE8] dark:bg-slate-800';
@@ -708,81 +777,67 @@
 
         function renderLogs() {
             const container = document.getElementById('logsContainer');
-            const items = [...(state.logs || [])]
+            if (!container) return;
+            const list = [...(state.logs || [])]
                 .filter(l => activeFilter === 'all' || l.type === activeFilter)
                 .sort((a, b) => b.ts - a.ts);
-
-            if (!items.length) {
-                container.innerHTML = '<p class="text-xs text-slate-400 text-center py-6">Aucune entrée pour le moment.</p>';
+            if (!list.length) {
+                container.innerHTML = '<p class="text-xs text-slate-400 text-center py-4">Aucune entrée pour le moment.</p>';
                 return;
             }
-
             const groups = new Map();
-            items.forEach(item => {
+            list.forEach(item => {
                 const key = getLocalDayKey(item.ts);
                 if (!groups.has(key)) groups.set(key, []);
                 groups.get(key).push(item);
             });
 
-            const meta = {
-                bottle: { icon: '🍼', label: 'Biberon' },
-                sleep:  { icon: '😴', label: 'Sommeil' },
-                diaper: { icon: '🧷', label: 'Couche' },
-                med:    { icon: '💊', label: 'Soin' }
-            };
-
+            const icons = { bottle: '🍼', sleep: '😴', diaper: '🧷', med: '💊' };
             let html = '';
-            groups.forEach((list, dayKey) => {
-                const dayMilk = list.filter(i => i.type === 'bottle').reduce((s, i) => s + (Number(i.amount) || 0), 0);
+            groups.forEach((items, dayKey) => {
+                const dayMilk = items.filter(i => i.type === 'bottle').reduce((s, i) => s + (Number(i.amount) || 0), 0);
                 html += `<div class="space-y-1.5">
                     <div class="flex items-center justify-between text-[11px] font-bold text-slate-500 dark:text-slate-400 px-1">
                         <span>${formatDayLabel(dayKey)}</span>
-                        <span>${dayMilk ? `${dayMilk} ml` : ''}</span>
+                        ${dayMilk ? `<span>${dayMilk} ml</span>` : ''}
                     </div>`;
-                list.forEach(item => {
-                    const m = meta[item.type] || { icon: '•', label: 'Entrée' };
+                html += items.map(item => {
                     let detail = item.note || '';
                     if (item.type === 'bottle') detail = `${item.amount || 0} ml${item.note ? ' • ' + item.note : ''}`;
-                    if (item.type === 'sleep') {
-                        const dur = item.endTs ? Math.max(1, Math.round((item.endTs - item.ts) / 60000)) + ' min' : 'En cours';
+                    else if (item.type === 'sleep') {
+                        const dur = item.endTs ? formatDuration(item.endTs - item.ts) : 'en cours';
                         detail = `${formatHM(item.ts)}${item.endTs ? ' → ' + formatHM(item.endTs) : ''} (${dur})`;
-                    }
-                    if (item.type === 'diaper') detail = `${item.diaperType || 'Change'}${item.note ? ' • ' + item.note : ''}`;
-                    if (item.type === 'med') detail = `${item.medName || 'Soin'}${item.note ? ' • ' + item.note : ''}`;
-
-                    html += `<div onclick="openEditLogModal('${item.id}')" class="cursor-pointer rounded-2xl bg-[#FAF8F4] dark:bg-slate-800/70 px-3.5 py-2.5 flex items-center justify-between gap-3">
-                        <div class="flex items-center gap-2.5 min-w-0">
-                            <span class="text-lg shrink-0">${m.icon}</span>
-                            <div class="min-w-0">
-                                <p class="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">${m.label} • ${formatHM(item.ts)}</p>
-                                <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">${detail}</p>
+                    } else if (item.type === 'diaper') detail = `${item.kind || 'Couche'}${item.note ? ' • ' + item.note : ''}`;
+                    else if (item.type === 'med') detail = `${item.medName || 'Soin'}${item.note ? ' • ' + item.note : ''}`;
+                    return `
+                        <div onclick="openEditLogModal('${item.id}')" class="cursor-pointer rounded-2xl bg-[#FAF8F4] dark:bg-slate-800/70 px-3 py-2.5 flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-2.5 min-w-0">
+                                <span class="text-lg shrink-0">${icons[item.type] || '📝'}</span>
+                                <div class="min-w-0">
+                                    <p class="text-xs font-bold truncate">${detail || 'Entrée'}</p>
+                                    <p class="text-[11px] text-slate-400">${formatHM(item.ts)}</p>
+                                </div>
                             </div>
+                            <button type="button" onclick="event.stopPropagation(); deleteLog('${item.id}');" class="text-slate-400 hover:text-rose-500 text-xs px-1.5 py-0.5">✕</button>
                         </div>
-                        <button type="button" onclick="event.stopPropagation(); deleteLog('${item.id}');" class="text-slate-400 hover:text-rose-500 text-xs px-1.5 py-1">✕</button>
-                    </div>`;
-                });
+                    `;
+                }).join('');
                 html += '</div>';
             });
             container.innerHTML = html;
         }
 
-        function deleteLog(id) {
-            state.logs = (state.logs || []).filter(l => l.id !== id);
-            saveState();
-            renderAll();
-        }
-
         function openBottleModal() {
             const presets = [30, 60, 90, 120, 150, 180, 210];
             openModal(`
-                <h3 class="font-display font-bold text-lg mb-3">🍼 Ajouter un biberon</h3>
-                <div class="flex flex-wrap gap-1.5 mb-3">
-                    ${presets.map(v => `<button type="button" onclick="document.getElementById('bAmount').value=${v}" class="px-3 py-1.5 rounded-xl bg-amber-100 dark:bg-amber-900/50 text-amber-950 dark:text-amber-200 text-xs font-bold">${v} ml</button>`).join('')}
-                </div>
+                <h3 class="font-display font-bold text-lg mb-3">🍼 Biberon</h3>
                 <form onsubmit="saveBottle(event)" class="space-y-3">
-                    <input id="bAmount" type="number" required min="10" max="500" value="120" class="w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-transparent px-3.5 py-2.5 text-sm" placeholder="Quantité (ml)" />
+                    <div class="flex flex-wrap gap-1.5">
+                        ${presets.map(v => `<button type="button" onclick="document.getElementById('bAmount').value=${v}" class="px-2.5 py-1 rounded-xl bg-amber-100 dark:bg-amber-900/50 text-amber-950 dark:text-amber-200 text-xs font-bold">${v} ml</button>`).join('')}
+                    </div>
+                    <input id="bAmount" type="number" min="1" required value="120" class="w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-transparent px-3.5 py-2.5 text-sm" />
                     <input id="bTime" type="datetime-local" required value="${toDatetimeLocalValue()}" class="w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-transparent px-3.5 py-2.5 text-sm" />
-                    <input id="bNote" type="text" class="w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-transparent px-3.5 py-2.5 text-sm" placeholder="Note (optionnel)" />
+                    <input id="bNote" type="text" placeholder="Note (optionnel)" class="w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-transparent px-3.5 py-2.5 text-sm" />
                     <div class="flex gap-2 pt-1">
                         <button type="button" onclick="closeModal()" class="flex-1 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">Annuler</button>
                         <button type="submit" class="flex-1 py-2.5 rounded-2xl bg-amber-400 text-slate-950 text-xs font-bold">Enregistrer</button>
@@ -793,8 +848,8 @@
 
         function saveBottle(e) {
             e.preventDefault();
-            const amount = Number(document.getElementById('bAmount').value);
-            const ts = new Date(document.getElementById('bTime').value).getTime();
+            const amount = Number(document.getElementById('bAmount').value) || 0;
+            const ts = new Date(document.getElementById('bTime').value).getTime() || Date.now();
             const note = document.getElementById('bNote').value.trim();
             const id = 'log_' + Date.now();
             state.logs.push({ id, type: 'bottle', amount, ts, note, updatedAt: Date.now() });
@@ -814,6 +869,7 @@
                     <label class="block text-xs font-bold text-slate-500">Fin (laisser vide pour lancer le chrono)
                         <input id="sEnd" type="datetime-local" class="mt-1 w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-transparent px-3.5 py-2.5 text-sm" />
                     </label>
+                    <input id="sNote" type="text" placeholder="Note (optionnel)" class="w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-transparent px-3.5 py-2.5 text-sm" />
                     <div class="flex gap-2 pt-1">
                         <button type="button" onclick="closeModal()" class="flex-1 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">Annuler</button>
                         <button type="submit" class="flex-1 py-2.5 rounded-2xl bg-indigo-500 text-white text-xs font-bold">Valider</button>
@@ -824,18 +880,20 @@
 
         function saveSleep(e) {
             e.preventDefault();
-            const startTs = new Date(document.getElementById('sStart').value).getTime();
-            const endVal = document.getElementById('sEnd').value;
-            if (!endVal) {
+            const startTs = new Date(document.getElementById('sStart').value).getTime() || Date.now();
+            const endRaw = document.getElementById('sEnd').value;
+            const note = document.getElementById('sNote').value.trim();
+            if (!endRaw) {
                 state.sleepStart = startTs;
                 saveState();
                 closeModal();
                 renderAll();
                 return;
             }
-            const endTs = new Date(endVal).getTime();
+            let endTs = new Date(endRaw).getTime();
+            if (endTs < startTs) endTs += 86400000;
             const id = 'log_' + Date.now();
-            state.logs.push({ id, type: 'sleep', ts: startTs, endTs: Math.max(startTs, endTs), note: 'Sommeil', updatedAt: Date.now() });
+            state.logs.push({ id, type: 'sleep', ts: startTs, endTs, note, updatedAt: Date.now() });
             saveState();
             closeModal();
             renderAll();
@@ -846,22 +904,13 @@
             openModal(`
                 <h3 class="font-display font-bold text-lg mb-3">🧷 Couche</h3>
                 <form onsubmit="saveDiaper(event)" class="space-y-3">
-                    <div class="grid grid-cols-3 gap-2">
-                        <label class="flex items-center justify-center gap-1 rounded-2xl border border-slate-200 dark:border-slate-700 py-2.5 text-xs font-bold cursor-pointer">
-                            <input type="radio" name="dType" value="Pipi" checked class="sr-only peer" />
-                            <span class="peer-checked:text-emerald-600">💧 Pipi</span>
-                        </label>
-                        <label class="flex items-center justify-center gap-1 rounded-2xl border border-slate-200 dark:border-slate-700 py-2.5 text-xs font-bold cursor-pointer">
-                            <input type="radio" name="dType" value="Selle" class="sr-only peer" />
-                            <span class="peer-checked:text-emerald-600">💩 Selle</span>
-                        </label>
-                        <label class="flex items-center justify-center gap-1 rounded-2xl border border-slate-200 dark:border-slate-700 py-2.5 text-xs font-bold cursor-pointer">
-                            <input type="radio" name="dType" value="Mixte" class="sr-only peer" />
-                            <span class="peer-checked:text-emerald-600">✨ Mixte</span>
-                        </label>
-                    </div>
+                    <select id="dKind" class="w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2.5 text-sm">
+                        <option value="Pipi">Pipi</option>
+                        <option value="Selles">Selles</option>
+                        <option value="Mixte">Pipi + Selles</option>
+                    </select>
                     <input id="dTime" type="datetime-local" required value="${toDatetimeLocalValue()}" class="w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-transparent px-3.5 py-2.5 text-sm" />
-                    <input id="dNote" type="text" class="w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-transparent px-3.5 py-2.5 text-sm" placeholder="Note (optionnel)" />
+                    <input id="dNote" type="text" placeholder="Note (optionnel)" class="w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-transparent px-3.5 py-2.5 text-sm" />
                     <div class="flex gap-2 pt-1">
                         <button type="button" onclick="closeModal()" class="flex-1 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">Annuler</button>
                         <button type="submit" class="flex-1 py-2.5 rounded-2xl bg-emerald-500 text-white text-xs font-bold">Enregistrer</button>
@@ -872,29 +921,30 @@
 
         function saveDiaper(e) {
             e.preventDefault();
-            const diaperType = (document.querySelector('input[name="dType"]:checked') || {}).value || 'Pipi';
-            const ts = new Date(document.getElementById('dTime').value).getTime();
+            const kind = document.getElementById('dKind').value;
+            const ts = new Date(document.getElementById('dTime').value).getTime() || Date.now();
             const note = document.getElementById('dNote').value.trim();
             const id = 'log_' + Date.now();
-            state.logs.push({ id, type: 'diaper', diaperType, ts, note, updatedAt: Date.now() });
+            state.logs.push({ id, type: 'diaper', kind, ts, note, updatedAt: Date.now() });
             saveState();
             closeModal();
             renderAll();
-            showUndoToast(`Couche ${diaperType} ajoutée`, id);
+            showUndoToast(`Couche (${kind}) ajoutée`, id);
         }
 
         function openMedModal() {
-            const lastDoliprane = [...(state.logs || [])].filter(l => l.type === 'med' && /doliprane/i.test(l.medName || '')).sort((a, b) => b.ts - a.ts)[0];
+            const lastMed = [...(state.logs || [])].filter(l => l.type === 'med').sort((a, b) => b.ts - a.ts)[0];
+            const info = lastMed ? `<p class="text-xs text-rose-600 dark:text-rose-300 mb-2">Dernier soin : ${lastMed.medName || 'Soin'} à ${formatHM(lastMed.ts)}</p>` : '';
             openModal(`
-                <h3 class="font-display font-bold text-lg mb-2">💊 Soin / Médicament</h3>
-                ${lastDoliprane ? `<p class="text-xs text-rose-600 dark:text-rose-300 mb-2">Dernier Doliprane : ${formatHM(lastDoliprane.ts)}</p>` : ''}
-                <div class="flex flex-wrap gap-1.5 mb-3">
-                    ${MED_PRESETS.map(p => `<button type="button" onclick="document.getElementById('mName').value='${p}'" class="px-2.5 py-1 rounded-xl bg-rose-100 dark:bg-rose-900/50 text-rose-900 dark:text-rose-200 text-xs font-semibold">${p}</button>`).join('')}
-                </div>
+                <h3 class="font-display font-bold text-lg mb-1">💊 Soin / Santé</h3>
+                ${info}
                 <form onsubmit="saveMed(event)" class="space-y-3">
-                    <input id="mName" type="text" required value="Vitamine D" class="w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-transparent px-3.5 py-2.5 text-sm" />
+                    <div class="flex flex-wrap gap-1.5">
+                        ${MED_PRESETS.map(m => `<button type="button" onclick="document.getElementById('mName').value='${m}'" class="px-2.5 py-1 rounded-xl bg-rose-100 dark:bg-rose-900/50 text-rose-900 dark:text-rose-200 text-xs font-semibold">${m}</button>`).join('')}
+                    </div>
+                    <input id="mName" type="text" required placeholder="Nom du soin / médicament" class="w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-transparent px-3.5 py-2.5 text-sm" />
                     <input id="mTime" type="datetime-local" required value="${toDatetimeLocalValue()}" class="w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-transparent px-3.5 py-2.5 text-sm" />
-                    <input id="mNote" type="text" class="w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-transparent px-3.5 py-2.5 text-sm" placeholder="Dosage / note" />
+                    <input id="mNote" type="text" placeholder="Dosage / note (optionnel)" class="w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-transparent px-3.5 py-2.5 text-sm" />
                     <div class="flex gap-2 pt-1">
                         <button type="button" onclick="closeModal()" class="flex-1 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">Annuler</button>
                         <button type="submit" class="flex-1 py-2.5 rounded-2xl bg-rose-500 text-white text-xs font-bold">Enregistrer</button>
@@ -905,15 +955,15 @@
 
         function saveMed(e) {
             e.preventDefault();
-            const medName = document.getElementById('mName').value.trim() || 'Soin';
-            const ts = new Date(document.getElementById('mTime').value).getTime();
+            const medName = document.getElementById('mName').value.trim();
+            const ts = new Date(document.getElementById('mTime').value).getTime() || Date.now();
             const note = document.getElementById('mNote').value.trim();
             const id = 'log_' + Date.now();
             state.logs.push({ id, type: 'med', medName, ts, note, updatedAt: Date.now() });
             saveState();
             closeModal();
             renderAll();
-            showUndoToast(`${medName} ajouté`, id);
+            showUndoToast(`${medName} enregistré`, id);
         }
 
         function openEditLogModal(id) {
@@ -923,9 +973,9 @@
                 <h3 class="font-display font-bold text-lg mb-3">Modifier l'entrée</h3>
                 <form onsubmit="saveEditLog(event, '${id}')" class="space-y-3">
                     <input id="eTime" type="datetime-local" required value="${toDatetimeLocalValue(item.ts)}" class="w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-transparent px-3.5 py-2.5 text-sm" />
+                    ${item.type === 'bottle' ? `<input id="eAmount" type="number" value="${item.amount || 0}" class="w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-transparent px-3.5 py-2.5 text-sm" />` : ''}
                     ${item.type === 'sleep' ? `<input id="eEnd" type="datetime-local" value="${item.endTs ? toDatetimeLocalValue(item.endTs) : ''}" class="w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-transparent px-3.5 py-2.5 text-sm" />` : ''}
-                    ${item.type === 'bottle' ? `<input id="eAmount" type="number" value="${item.amount || 120}" class="w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-transparent px-3.5 py-2.5 text-sm" />` : ''}
-                    <input id="eNote" type="text" value="${(item.note || '').replace(/"/g, '&quot;')}" class="w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-transparent px-3.5 py-2.5 text-sm" placeholder="Note" />
+                    <input id="eNote" type="text" value="${(item.note || '').replace(/"/g, '&quot;')}" placeholder="Note" class="w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-transparent px-3.5 py-2.5 text-sm" />
                     <div class="flex gap-2 pt-1">
                         <button type="button" onclick="closeModal()" class="flex-1 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">Annuler</button>
                         <button type="submit" class="flex-1 py-2.5 rounded-2xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-bold">Enregistrer</button>
@@ -938,32 +988,35 @@
             e.preventDefault();
             const item = (state.logs || []).find(l => l.id === id);
             if (!item) return;
-            item.ts = new Date(document.getElementById('eTime').value).getTime();
-            item.note = document.getElementById('eNote').value.trim();
+            item.ts = new Date(document.getElementById('eTime').value).getTime() || item.ts;
+            if (item.type === 'bottle') item.amount = Number(document.getElementById('eAmount').value) || 0;
             if (item.type === 'sleep') {
                 const endVal = document.getElementById('eEnd').value;
                 item.endTs = endVal ? new Date(endVal).getTime() : null;
             }
-            if (item.type === 'bottle') {
-                item.amount = Number(document.getElementById('eAmount').value) || item.amount;
-            }
+            item.note = document.getElementById('eNote').value.trim();
             item.updatedAt = Date.now();
             saveState();
             closeModal();
             renderAll();
         }
 
+        function deleteLog(id) {
+            state.logs = (state.logs || []).filter(l => l.id !== id);
+            saveState();
+            renderAll();
+        }
+
         function openApptModal() {
-            const today = getLocalDayKey(Date.now());
             openModal(`
                 <h3 class="font-display font-bold text-lg mb-3">📅 Nouveau rendez-vous</h3>
                 <form onsubmit="saveAppt(event)" class="space-y-3">
-                    <input id="aTitle" type="text" required placeholder="Ex : Pédiatre, PMI, Vaccins" class="w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-transparent px-3.5 py-2.5 text-sm" />
+                    <input id="aTitle" type="text" required placeholder="Ex : Pédiatre, Vaccin" class="w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-transparent px-3.5 py-2.5 text-sm" />
                     <div class="grid grid-cols-2 gap-2">
-                        <input id="aDate" type="date" required value="${today}" class="rounded-2xl border border-slate-200 dark:border-slate-700 bg-transparent px-3 py-2.5 text-sm" />
-                        <input id="aTime" type="time" value="10:00" class="rounded-2xl border border-slate-200 dark:border-slate-700 bg-transparent px-3 py-2.5 text-sm" />
+                        <input id="aDate" type="date" required value="${getLocalDayKey()}" class="rounded-2xl border border-slate-200 dark:border-slate-700 bg-transparent px-3 py-2.5 text-sm" />
+                        <input id="aTime" type="time" value="09:00" class="rounded-2xl border border-slate-200 dark:border-slate-700 bg-transparent px-3 py-2.5 text-sm" />
                     </div>
-                    <input id="aPlace" type="text" placeholder="Lieu / médecin (optionnel)" class="w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-transparent px-3.5 py-2.5 text-sm" />
+                    <input id="aNote" type="text" placeholder="Lieu / note (optionnel)" class="w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-transparent px-3.5 py-2.5 text-sm" />
                     <div class="flex gap-2 pt-1">
                         <button type="button" onclick="closeModal()" class="flex-1 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">Annuler</button>
                         <button type="submit" class="flex-1 py-2.5 rounded-2xl bg-amber-400 text-slate-950 text-xs font-bold">Ajouter</button>
@@ -979,68 +1032,59 @@
                 title: document.getElementById('aTitle').value.trim(),
                 date: document.getElementById('aDate').value,
                 time: document.getElementById('aTime').value || '09:00',
-                place: document.getElementById('aPlace').value.trim(),
+                note: document.getElementById('aNote').value.trim(),
                 updatedAt: Date.now()
             });
             saveState();
             closeModal();
-            renderAppointmentsBanner();
+            renderAll();
         }
 
         function openAppointmentsModal() {
             const list = [...(state.appointments || [])].sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`));
+            const rows = list.length ? list.map(a => `
+                <div class="rounded-2xl bg-slate-50 dark:bg-slate-800 px-3 py-2.5 flex items-center justify-between gap-2">
+                    <div class="text-xs">
+                        <p class="font-bold">${a.title}</p>
+                        <p class="text-slate-500">${a.date} • ${a.time || '09:00'}${a.note ? ' • ' + a.note : ''}</p>
+                    </div>
+                    <button type="button" onclick="deleteAppt('${a.id}')" class="text-rose-500 text-xs font-bold px-2 py-1">✕</button>
+                </div>
+            `).join('') : '<p class="text-xs text-slate-400 text-center py-3">Aucun rendez-vous.</p>';
             openModal(`
                 <div class="flex items-center justify-between mb-3">
-                    <h3 class="font-display font-bold text-lg">Rendez-vous</h3>
-                    <button type="button" onclick="openApptModal()" class="px-3 py-1 rounded-xl bg-amber-400 text-slate-950 text-xs font-bold">+ Ajouter</button>
+                    <h3 class="font-display font-bold text-lg">📅 Rendez-vous</h3>
+                    <button type="button" onclick="openApptModal()" class="px-3 py-1 rounded-xl bg-amber-400 text-slate-950 text-xs font-bold">+ RDV</button>
                 </div>
-                <div class="space-y-2">
-                    ${list.length ? list.map(a => `
-                        <div class="rounded-2xl bg-slate-50 dark:bg-slate-800 p-3 flex items-center justify-between gap-2">
-                            <div>
-                                <p class="text-xs font-bold">${a.title}</p>
-                                <p class="text-[11px] text-slate-500">${a.date} à ${a.time || '09:00'}${a.place ? ' • ' + a.place : ''}</p>
-                            </div>
-                            <button type="button" onclick="deleteAppt('${a.id}')" class="text-xs text-rose-500 font-bold">✕</button>
-                        </div>
-                    `).join('') : '<p class="text-xs text-slate-400 text-center py-4">Aucun rendez-vous.</p>'}
-                </div>
+                <div class="space-y-2">${rows}</div>
+                <button type="button" onclick="closeModal()" class="mt-4 w-full py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">Fermer</button>
             `);
         }
 
         function deleteAppt(id) {
             state.appointments = (state.appointments || []).filter(a => a.id !== id);
             saveState();
-            renderAppointmentsBanner();
             openAppointmentsModal();
-        }
-
-        function ensureInitialGrowthEntry() {
-            const w = Number(state.profile.weightKg);
-            const h = Number(state.profile.heightCm);
-            if (!state.growthHistory.length && (w > 0 || h > 0)) {
-                const ts = state.profile.birthDate ? new Date(state.profile.birthDate + 'T12:00:00').getTime() : Date.now();
-                state.growthHistory.push({
-                    id: 'growth_init',
-                    date: getLocalDayKey(ts),
-                    weightKg: w > 0 ? w : null,
-                    heightCm: h > 0 ? h : null,
-                    isInitial: true,
-                    updatedAt: Date.now()
-                });
-                saveLocalState();
-            }
+            renderAppointmentsBanner();
         }
 
         function openGrowthModal() {
+            const current = getCurrentMeasurements();
             openModal(`
                 <h3 class="font-display font-bold text-lg mb-3">📏 Nouvelle mesure</h3>
                 <form onsubmit="saveGrowth(event)" class="space-y-3">
-                    <input id="gDate" type="date" required value="${getLocalDayKey(Date.now())}" class="w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-transparent px-3.5 py-2.5 text-sm" />
+                    <label class="block text-xs font-bold text-slate-500">Date
+                        <input id="gDate" type="date" required value="${getLocalDayKey()}" class="mt-1 w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-transparent px-3.5 py-2.5 text-sm" />
+                    </label>
                     <div class="grid grid-cols-2 gap-2">
-                        <input id="gWeight" type="number" step="0.05" value="${state.profile.weightKg || ''}" placeholder="Poids (kg)" class="rounded-2xl border border-slate-200 dark:border-slate-700 bg-transparent px-3 py-2.5 text-sm" />
-                        <input id="gHeight" type="number" step="0.5" value="${state.profile.heightCm || ''}" placeholder="Taille (cm)" class="rounded-2xl border border-slate-200 dark:border-slate-700 bg-transparent px-3 py-2.5 text-sm" />
+                        <label class="block text-xs font-bold text-slate-500">Poids (kg)
+                            <input id="gWeight" type="number" step="0.01" min="0.5" max="30" value="${current.weightKg || ''}" class="mt-1 w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-transparent px-3.5 py-2.5 text-sm" />
+                        </label>
+                        <label class="block text-xs font-bold text-slate-500">Taille (cm)
+                            <input id="gHeight" type="number" step="0.1" min="30" max="130" value="${current.heightCm || ''}" class="mt-1 w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-transparent px-3.5 py-2.5 text-sm" />
+                        </label>
                     </div>
+                    <input id="gNote" type="text" placeholder="Note (ex : Pédiatre, PMI)" class="w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-transparent px-3.5 py-2.5 text-sm" />
                     <div class="flex gap-2 pt-1">
                         <button type="button" onclick="closeModal()" class="flex-1 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">Annuler</button>
                         <button type="submit" class="flex-1 py-2.5 rounded-2xl bg-sky-500 text-white text-xs font-bold">Enregistrer</button>
@@ -1052,76 +1096,45 @@
         function saveGrowth(e) {
             e.preventDefault();
             const date = document.getElementById('gDate').value;
-            const weightKg = parseFloat(document.getElementById('gWeight').value);
-            const heightCm = parseFloat(document.getElementById('gHeight').value);
+            const wRaw = parseFloat(document.getElementById('gWeight').value);
+            const hRaw = parseFloat(document.getElementById('gHeight').value);
+            const note = document.getElementById('gNote').value.trim();
             state.growthHistory.push({
-                id: 'g_' + Date.now(),
+                id: 'growth_' + Date.now(),
                 date,
-                weightKg: isNaN(weightKg) ? null : weightKg,
-                heightCm: isNaN(heightCm) ? null : heightCm,
+                weightKg: !isNaN(wRaw) && wRaw > 0 ? wRaw : null,
+                heightCm: !isNaN(hRaw) && hRaw > 0 ? hRaw : null,
+                note,
                 updatedAt: Date.now()
             });
-            if (!isNaN(weightKg)) state.profile.weightKg = String(weightKg);
-            if (!isNaN(heightCm)) state.profile.heightCm = String(heightCm);
-            saveState();
+            syncProfileFromLatestGrowth();
+            saveState(true);
             closeModal();
-            renderHeader();
-            renderStats();
-            renderGrowthReminder();
-            renderCharts();
-            renderGrowthHistory();
-        }
-
-        function renderGrowthReminder() {
-            const el = document.getElementById('growthReminderText');
-            ensureInitialGrowthEntry();
-            const sorted = [...(state.growthHistory || [])].sort((a, b) => a.date.localeCompare(b.date) || ((a.updatedAt || 0) - (b.updatedAt || 0)));
-            if (!sorted.length) {
-                el.textContent = 'Ajoutez une mesure pour planifier le prochain contrôle.';
-                return;
-            }
-            const last = sorted[sorted.length - 1];
-            const months = getAgeMonths();
-            const intervalDays = months !== null && months < 1 ? 15 : (months !== null && months < 6 ? 30 : 60);
-            const lastTs = new Date(last.date + 'T12:00:00').getTime();
-            const nextDate = new Date(lastTs + intervalDays * 86400000);
-            const diffDays = Math.round((nextDate.getTime() - Date.now()) / 86400000);
-            const statusText = diffDays < 0
-                ? `retard de ${Math.abs(diffDays)} j`
-                : (diffDays === 0 ? "aujourd'hui" : `dans ${diffDays} j`);
-            const prefix = last.isInitial ? 'Enregistrement initial' : `Dernière mesure le ${last.date}`;
-            el.textContent = `${prefix} • prochain contrôle vers le ${nextDate.toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' })} (${statusText}).`;
-        }
-
-        function renderGrowthHistory() {
-            const el = document.getElementById('growthHistoryList');
-            if (!el) return;
-            const sorted = [...(state.growthHistory || [])].sort((a, b) => b.date.localeCompare(a.date));
-            el.innerHTML = sorted.length ? sorted.map(g => `
-                <div class="rounded-2xl bg-[#FAF8F4] dark:bg-slate-800/70 px-3 py-2 flex items-center justify-between gap-2 text-xs">
-                    <span class="font-semibold">${g.date}</span>
-                    <div class="flex items-center gap-2.5">
-                        <span class="font-bold text-sky-600 dark:text-sky-400">${g.weightKg ? g.weightKg + ' kg' : ''}${g.weightKg && g.heightCm ? ' • ' : ''}${g.heightCm ? g.heightCm + ' cm' : ''}</span>
-                        <button type="button" onclick="deleteGrowthEntry('${g.id}')" class="text-slate-400 hover:text-rose-500 font-bold px-1" aria-label="Supprimer la mesure">✕</button>
-                    </div>
-                </div>
-            `).join('') : '<p class="text-xs text-slate-400">Aucune mesure enregistrée.</p>';
+            renderAll();
         }
 
         function deleteGrowthEntry(id) {
             state.growthHistory = (state.growthHistory || []).filter(g => g.id !== id);
-            const sorted = [...state.growthHistory].sort((a, b) => a.date.localeCompare(b.date) || ((a.updatedAt || 0) - (b.updatedAt || 0)));
-            const last = sorted[sorted.length - 1];
-            if (last) {
-                if (typeof last.weightKg === 'number' && !isNaN(last.weightKg)) state.profile.weightKg = String(last.weightKg);
-                if (typeof last.heightCm === 'number' && !isNaN(last.heightCm)) state.profile.heightCm = String(last.heightCm);
+            syncProfileFromLatestGrowth();
+            saveState(true);
+            renderAll();
+        }
+
+        function renderGrowthReminder() {
+            const el = document.getElementById('growthReminderText');
+            if (!el) return;
+            const measures = (state.growthHistory || []).filter(g => !g.isBirth).sort((a, b) => b.date.localeCompare(a.date));
+            const ref = measures[0] || (state.profile.birthDate ? { date: state.profile.birthDate } : null);
+            if (!ref || !ref.date) {
+                el.textContent = 'Ajoutez une mesure pour planifier le prochain contrôle.';
+                return;
             }
-            saveState();
-            renderHeader();
-            renderStats();
-            renderGrowthReminder();
-            renderCharts();
-            renderGrowthHistory();
+            const refTs = new Date(ref.date + 'T12:00:00').getTime();
+            const nextTs = refTs + 30 * 86400000;
+            const diffDays = Math.ceil((nextTs - Date.now()) / 86400000);
+            if (diffDays > 0) el.textContent = `Prochain contrôle conseillé dans ${diffDays} j (dernière mesure : ${ref.date}).`;
+            else if (diffDays === 0) el.textContent = `Contrôle mensuel conseillé aujourd'hui (${ref.date}).`;
+            else el.textContent = `Contrôle en retard de ${Math.abs(diffDays)} j (dernière mesure : ${ref.date}).`;
         }
 
         function setSummaryPeriod(days) {
@@ -1129,176 +1142,282 @@
             document.querySelectorAll('.period-btn').forEach(btn => {
                 const active = Number(btn.dataset.period) === days;
                 btn.className = active
-                    ? 'period-btn px-2 py-0.5 rounded-lg bg-white dark:bg-slate-900 shadow-2xs text-slate-900 dark:text-white'
+                    ? 'period-btn px-2 py-0.5 rounded-lg bg-white dark:bg-slate-900 shadow-2xs'
                     : 'period-btn px-2 py-0.5 rounded-lg text-slate-500';
             });
             renderWeeklySummary();
         }
 
         function renderWeeklySummary() {
+            const el = document.getElementById('weeklySummary');
+            if (!el) return;
             const cutoff = Date.now() - summaryPeriodDays * 86400000;
-            const logs = (state.logs || []).filter(l => l.ts >= cutoff);
-            const avgMilk = Math.round(logs.filter(l => l.type === 'bottle').reduce((s, l) => s + (Number(l.amount) || 0), 0) / summaryPeriodDays);
-            const avgDiapers = (logs.filter(l => l.type === 'diaper').length / summaryPeriodDays).toFixed(1);
-            const sleepMin = Math.round(logs.filter(l => l.type === 'sleep' && l.endTs).reduce((s, l) => s + (l.endTs - l.ts), 0) / 60000 / summaryPeriodDays);
-            document.getElementById('weeklySummary').innerHTML = `
-                <div class="rounded-2xl bg-[#FAF8F4] dark:bg-slate-800/70 p-2.5"><p class="text-[10px] text-slate-500">Lait / j</p><p class="text-sm font-bold">${avgMilk} ml</p></div>
-                <div class="rounded-2xl bg-[#FAF8F4] dark:bg-slate-800/70 p-2.5"><p class="text-[10px] text-slate-500">Sommeil / j</p><p class="text-sm font-bold">${sleepMin} min</p></div>
-                <div class="rounded-2xl bg-[#FAF8F4] dark:bg-slate-800/70 p-2.5"><p class="text-[10px] text-slate-500">Couches / j</p><p class="text-sm font-bold">${avgDiapers}</p></div>
+            const items = (state.logs || []).filter(l => l.ts >= cutoff);
+            const avgMilk = Math.round(items.filter(l => l.type === 'bottle').reduce((s, l) => s + (Number(l.amount) || 0), 0) / summaryPeriodDays);
+            const sleepMs = items.filter(l => l.type === 'sleep' && l.endTs).reduce((s, l) => s + Math.max(0, l.endTs - l.ts), 0);
+            const avgSleepMin = Math.round((sleepMs / 60000) / summaryPeriodDays);
+            const avgDiapers = (items.filter(l => l.type === 'diaper').length / summaryPeriodDays).toFixed(1);
+            el.innerHTML = `
+                <div class="rounded-2xl bg-[#FAF8F4] dark:bg-slate-800/70 p-2.5"><p class="text-[11px] text-slate-500">Lait / j</p><p class="font-bold text-sm mt-0.5">${avgMilk} ml</p></div>
+                <div class="rounded-2xl bg-[#FAF8F4] dark:bg-slate-800/70 p-2.5"><p class="text-[11px] text-slate-500">Sommeil / j</p><p class="font-bold text-sm mt-0.5">${avgSleepMin} min</p></div>
+                <div class="rounded-2xl bg-[#FAF8F4] dark:bg-slate-800/70 p-2.5"><p class="text-[11px] text-slate-500">Couches / j</p><p class="font-bold text-sm mt-0.5">${avgDiapers}</p></div>
             `;
         }
 
+        function renderGrowthHistory() {
+            const el = document.getElementById('growthHistoryList');
+            if (!el) return;
+            const list = [...(state.growthHistory || [])].sort((a, b) => b.date.localeCompare(a.date));
+            if (!list.length) {
+                el.innerHTML = '<p class="text-xs text-slate-400">Aucune mesure enregistrée.</p>';
+                return;
+            }
+            el.innerHTML = list.map(g => `
+                <div class="rounded-2xl bg-[#FAF8F4] dark:bg-slate-800/70 px-3 py-2 flex items-center justify-between gap-2 text-xs">
+                    <div>
+                        <span class="font-bold">${g.date}</span>
+                        ${g.isBirth ? '<span class="ml-1.5 px-1.5 py-0.5 rounded-md bg-amber-100 dark:bg-amber-900/50 text-amber-900 dark:text-amber-200 text-[10px] font-bold">Naissance</span>' : ''}
+                        <span class="text-slate-500 ml-2">${g.weightKg ? g.weightKg + ' kg' : ''}${g.weightKg && g.heightCm ? ' • ' : ''}${g.heightCm ? g.heightCm + ' cm' : ''}${g.note && !g.isBirth ? ' • ' + g.note : ''}</span>
+                    </div>
+                    ${g.isBirth ? '' : `<button type="button" onclick="deleteGrowthEntry('${g.id}')" class="text-slate-400 hover:text-rose-500 px-1.5 py-0.5">✕</button>`}
+                </div>
+            `).join('');
+        }
+
         function renderCharts() {
-            if (typeof Chart === 'undefined') return;
-            const sex = state.profile.sex === 'boy' ? 'boy' : 'girl';
-            const sorted = [...(state.growthHistory || [])].sort((a, b) => a.date.localeCompare(b.date) || ((a.updatedAt || 0) - (b.updatedAt || 0)));
-            const labels = sorted.map(g => g.date);
-            const weightPts = sorted.map(g => g.weightKg);
-            const heightPts = sorted.map(g => g.heightCm);
+            const birthDate = state.profile.birthDate || getLocalDayKey();
+            const bw = parseFloat(state.profile.birthWeightKg);
+            const bh = parseFloat(state.profile.birthHeightCm);
+            const hasBirth = (state.growthHistory || []).some(g => g.id === 'growth_birth' || g.isBirth);
+            const baseList = [...(state.growthHistory || [])];
+
+            if (!hasBirth && (!isNaN(bw) || !isNaN(bh))) {
+                baseList.push({
+                    id: 'growth_birth',
+                    date: birthDate,
+                    weightKg: !isNaN(bw) && bw > 0 ? bw : null,
+                    heightCm: !isNaN(bh) && bh > 0 ? bh : null,
+                    isBirth: true,
+                    note: 'Naissance',
+                    updatedAt: 0
+                });
+            }
+
+            const sorted = baseList.sort((a, b) => a.date.localeCompare(b.date) || ((a.updatedAt || 0) - (b.updatedAt || 0)));
+            const ageMonthsList = sorted.map(g => {
+                if (!state.profile.birthDate || !g.date) return null;
+                const ts = new Date(g.date + 'T12:00:00').getTime();
+                const ageM = getAgeMonths(ts);
+                return ageM === null || isNaN(ageM) ? null : Number(ageM.toFixed(1));
+            });
+            const labels = sorted.map((g, i) => {
+                const m = ageMonthsList[i];
+                const ageTag = m !== null ? `${m}m` : '';
+                if (g.isBirth) return `${g.date} • Naissance`;
+                return ageTag ? `${g.date} (${ageTag})` : g.date;
+            });
+            const wData = sorted.map(g => g.weightKg ?? null);
+            const hData = sorted.map(g => g.heightCm ?? null);
+            const wRef = sorted.map(g => getAmeliRefForDate(AMELI_WEIGHT[state.profile.sex] || AMELI_WEIGHT.girl, g.date));
+            const hRef = sorted.map(g => getAmeliRefForDate(AMELI_HEIGHT[state.profile.sex] || AMELI_HEIGHT.girl, g.date));
+            const wBands = getCarnetBandSeries(AMELI_WEIGHT[state.profile.sex] || AMELI_WEIGHT.girl, ageMonthsList, 0.85, 1.15);
+            const hBands = getCarnetBandSeries(AMELI_HEIGHT[state.profile.sex] || AMELI_HEIGHT.girl, ageMonthsList, 0.93, 1.07);
+            const wLowZone = wBands.map(b => (b && wRef[wBands.indexOf(b)] !== null) ? Number((wRef[wBands.indexOf(b)] * 0.72).toFixed(2)) : null);
+            const wHighZone = wBands.map(b => (b && wRef[wBands.indexOf(b)] !== null) ? Number((wRef[wBands.indexOf(b)] * 1.28).toFixed(2)) : null);
+            const hLowZone = hBands.map(b => (b && hRef[hBands.indexOf(b)] !== null) ? Number((hRef[hBands.indexOf(b)] * 0.88).toFixed(2)) : null);
+            const hHighZone = hBands.map(b => (b && hRef[hBands.indexOf(b)] !== null) ? Number((hRef[hBands.indexOf(b)] * 1.12).toFixed(2)) : null);
 
             const wBadge = document.getElementById('weightRefBadge');
             const hBadge = document.getElementById('heightRefBadge');
-            const hasBirth = Boolean(state.profile.birthDate);
-            if (wBadge) wBadge.textContent = labels.length ? (hasBirth ? `Âge réel (${labels.length} pts)` : `Dates (${labels.length} pts)`) : 'Repères 1m–12m';
-            if (hBadge) hBadge.textContent = labels.length ? (hasBirth ? `Âge réel (${labels.length} pts)` : `Dates (${labels.length} pts)`) : 'Repères 1m–12m';
+            if (wBadge) wBadge.textContent = `Carnet • ${sorted.length} pts`;
+            if (hBadge) hBadge.textContent = `Carnet • ${sorted.length} pts`;
 
-            const weightRefs = labels.length
-                ? labels.map((d, i) => {
-                    const refByAge = getAmeliRefForDate(AMELI_WEIGHT[sex], d);
-                    return refByAge !== null ? refByAge : AMELI_WEIGHT[sex][Math.min(i, 11)];
-                })
-                : [AMELI_WEIGHT[sex][0], AMELI_WEIGHT[sex][2], AMELI_WEIGHT[sex][5], AMELI_WEIGHT[sex][8], AMELI_WEIGHT[sex][11]];
-
-            const heightRefs = labels.length
-                ? labels.map((d, i) => {
-                    const refByAge = getAmeliRefForDate(AMELI_HEIGHT[sex], d);
-                    return refByAge !== null ? refByAge : AMELI_HEIGHT[sex][Math.min(i, 11)];
-                })
-                : [AMELI_HEIGHT[sex][0], AMELI_HEIGHT[sex][2], AMELI_HEIGHT[sex][5], AMELI_HEIGHT[sex][8], AMELI_HEIGHT[sex][11]];
-
-            const isDark = document.documentElement.classList.contains('dark');
+            const isDark = state.theme === 'dark';
             const gridColor = isDark ? 'rgba(148,163,184,0.14)' : 'rgba(15,23,42,0.08)';
             const textColor = isDark ? '#CBD5E1' : '#475569';
 
             if (charts.weight) charts.weight.destroy();
-            charts.weight = new Chart(document.getElementById('weightChart'), {
-                type: 'line',
-                data: {
-                    labels: labels.length ? labels : ['M1', 'M3', 'M6', 'M9', 'M12'],
-                    datasets: [
-                        {
-                            label: 'Bébé (kg)',
-                            data: weightPts.length ? weightPts : [null, null, null, null, null],
-                            borderColor: '#0EA5E9',
-                            backgroundColor: '#0EA5E9',
-                            tension: 0.25,
-                            pointRadius: 5,
-                            spanGaps: true
-                        },
-                        {
-                            label: 'Repère Ameli (kg)',
-                            data: weightRefs,
-                            borderColor: '#94A3B8',
-                            borderDash: [5, 5],
-                            pointRadius: 0,
-                            fill: false
-                        }
-                    ]
-                },
-                options: { responsive: true, maintainAspectRatio: false, scales: { x: { ticks: { color: textColor }, grid: { color: gridColor } }, y: { ticks: { color: textColor }, grid: { color: gridColor } } } }
-            });
-
             if (charts.height) charts.height.destroy();
-            charts.height = new Chart(document.getElementById('heightChart'), {
-                type: 'line',
-                data: {
-                    labels: labels.length ? labels : ['M1', 'M3', 'M6', 'M9', 'M12'],
-                    datasets: [
-                        {
-                            label: 'Bébé (cm)',
-                            data: heightPts.length ? heightPts : [null, null, null, null, null],
-                            borderColor: '#10B981',
-                            backgroundColor: '#10B981',
-                            tension: 0.25,
-                            pointRadius: 5,
-                            spanGaps: true
+
+            const wCtx = document.getElementById('weightChart');
+            const hCtx = document.getElementById('heightChart');
+            if (wCtx) {
+                charts.weight = new Chart(wCtx, {
+                    type: 'line',
+                    data: {
+                        labels,
+                        datasets: [
+                            { label: 'Zone haute (sup.)', data: wHighZone, borderColor: 'rgba(245, 158, 11, 0.75)', backgroundColor: 'rgba(245, 158, 11, 0.16)', borderDash: [3, 3], pointRadius: 0, fill: '+1', tension: 0.3 },
+                            { label: 'Couloir normal (haut)', data: wBands.map(b => b ? b.high : null), borderColor: 'rgba(16, 185, 129, 0.75)', backgroundColor: 'rgba(16, 185, 129, 0.18)', borderDash: [4, 4], pointRadius: 0, fill: '+2', tension: 0.3 },
+                            { label: 'Repère médian (pointillés)', data: wRef, borderColor: '#334155', borderDash: [5, 5], tension: 0.3, spanGaps: true, pointRadius: 2 },
+                            { label: 'Couloir normal (bas)', data: wBands.map(b => b ? b.low : null), borderColor: 'rgba(16, 185, 129, 0.75)', backgroundColor: 'rgba(56, 189, 248, 0.16)', borderDash: [4, 4], pointRadius: 0, fill: '+1', tension: 0.3 },
+                            { label: 'Zone basse (inf.)', data: wLowZone, borderColor: 'rgba(56, 189, 248, 0.75)', backgroundColor: 'rgba(56, 189, 248, 0.16)', borderDash: [3, 3], pointRadius: 0, fill: false, tension: 0.3 },
+                            { label: 'Poids bébé (kg)', data: wData, borderColor: '#0284C7', backgroundColor: '#0284C7', tension: 0.25, spanGaps: true, pointRadius: 4 }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                labels: {
+                                    color: textColor,
+                                    boxWidth: 12,
+                                    filter: item => !item.text.includes('(bas)') && !item.text.includes('(haut)')
+                                }
+                            }
                         },
-                        {
-                            label: 'Repère Ameli (cm)',
-                            data: heightRefs,
-                            borderColor: '#94A3B8',
-                            borderDash: [5, 5],
-                            pointRadius: 0,
-                            fill: false
+                        scales: {
+                            x: { ticks: { color: textColor }, grid: { color: gridColor } },
+                            y: { ticks: { color: textColor }, grid: { color: gridColor } }
                         }
-                    ]
-                },
-                options: { responsive: true, maintainAspectRatio: false, scales: { x: { ticks: { color: textColor }, grid: { color: gridColor } }, y: { ticks: { color: textColor }, grid: { color: gridColor } } } }
-            });
+                    }
+                });
+            }
+            if (hCtx) {
+                charts.height = new Chart(hCtx, {
+                    type: 'line',
+                    data: {
+                        labels,
+                        datasets: [
+                            { label: 'Zone haute (sup.)', data: hHighZone, borderColor: 'rgba(245, 158, 11, 0.75)', backgroundColor: 'rgba(245, 158, 11, 0.16)', borderDash: [3, 3], pointRadius: 0, fill: '+1', tension: 0.3 },
+                            { label: 'Couloir normal (haut)', data: hBands.map(b => b ? b.high : null), borderColor: 'rgba(16, 185, 129, 0.75)', backgroundColor: 'rgba(16, 185, 129, 0.18)', borderDash: [4, 4], pointRadius: 0, fill: '+2', tension: 0.3 },
+                            { label: 'Repère médian (pointillés)', data: hRef, borderColor: '#334155', borderDash: [5, 5], tension: 0.3, spanGaps: true, pointRadius: 2 },
+                            { label: 'Couloir normal (bas)', data: hBands.map(b => b ? b.low : null), borderColor: 'rgba(16, 185, 129, 0.75)', backgroundColor: 'rgba(56, 189, 248, 0.16)', borderDash: [4, 4], pointRadius: 0, fill: '+1', tension: 0.3 },
+                            { label: 'Zone basse (inf.)', data: hLowZone, borderColor: 'rgba(56, 189, 248, 0.75)', backgroundColor: 'rgba(56, 189, 248, 0.16)', borderDash: [3, 3], pointRadius: 0, fill: false, tension: 0.3 },
+                            { label: 'Taille bébé (cm)', data: hData, borderColor: '#059669', backgroundColor: '#059669', tension: 0.25, spanGaps: true, pointRadius: 4 }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                labels: {
+                                    color: textColor,
+                                    boxWidth: 12,
+                                    filter: item => !item.text.includes('(bas)') && !item.text.includes('(haut)')
+                                }
+                            }
+                        },
+                        scales: {
+                            x: { ticks: { color: textColor }, grid: { color: gridColor } },
+                            y: { ticks: { color: textColor }, grid: { color: gridColor } }
+                        }
+                    }
+                });
+            }
         }
 
         function openSettingsModal() {
             confirmResetPending = false;
+            const p = state.profile;
             openModal(`
-                <h3 class="font-display font-bold text-lg mb-3">⚙️ Réglages</h3>
+                <h3 class="font-display font-bold text-lg mb-3">⚙️ Profil & Naissance</h3>
                 <form onsubmit="saveSettings(event)" class="space-y-3">
-                    <input id="pName" type="text" value="${(state.profile.name || '').replace(/"/g, '&quot;')}" placeholder="Prénom" class="w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-transparent px-3.5 py-2.5 text-sm" />
                     <div class="grid grid-cols-2 gap-2">
-                        <select id="pSex" class="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2.5 text-sm">
-                            <option value="girl" ${state.profile.sex === 'girl' ? 'selected' : ''}>Fille</option>
-                            <option value="boy" ${state.profile.sex === 'boy' ? 'selected' : ''}>Garçon</option>
-                        </select>
-                        <input id="pBirth" type="date" value="${state.profile.birthDate || ''}" class="rounded-2xl border border-slate-200 dark:border-slate-700 bg-transparent px-3 py-2.5 text-sm" />
+                        <label class="block text-xs font-bold text-slate-500">Prénom
+                            <input id="pName" type="text" required value="${(p.name || '').replace(/"/g, '&quot;')}" class="mt-1 w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-transparent px-3 py-2 text-sm" />
+                        </label>
+                        <label class="block text-xs font-bold text-slate-500">Sexe
+                            <select id="pSex" class="mt-1 w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm">
+                                <option value="girl" ${p.sex === 'girl' ? 'selected' : ''}>Fille</option>
+                                <option value="boy" ${p.sex === 'boy' ? 'selected' : ''}>Garçon</option>
+                            </select>
+                        </label>
                     </div>
-                    <div class="grid grid-cols-2 gap-2">
-                        <input id="pWeight" type="number" step="0.05" value="${state.profile.weightKg || ''}" placeholder="Poids (kg)" class="rounded-2xl border border-slate-200 dark:border-slate-700 bg-transparent px-3 py-2.5 text-sm" />
-                        <input id="pHeight" type="number" step="0.5" value="${state.profile.heightCm || ''}" placeholder="Taille (cm)" class="rounded-2xl border border-slate-200 dark:border-slate-700 bg-transparent px-3 py-2.5 text-sm" />
-                    </div>
-                    <input id="pPhoto" type="url" value="${(state.profile.photoUrl || '').replace(/"/g, '&quot;')}" placeholder="URL photo portrait (optionnel)" class="w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-transparent px-3.5 py-2.5 text-sm" />
-                    <input id="pFamilyCode" type="text" value="${(state.familyCode || '').replace(/"/g, '&quot;')}" placeholder="Code famille (synchro cloud)" class="w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-transparent px-3.5 py-2.5 text-sm" />
-                    <button type="submit" class="w-full py-2.5 rounded-2xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-bold">Enregistrer</button>
-                </form>
-
-                <div class="grid grid-cols-2 gap-2 mt-4 pt-3 border-t border-slate-200 dark:border-slate-800">
-                    <button type="button" onclick="exportDataJson()" class="py-2 rounded-2xl bg-sky-50 dark:bg-sky-950/50 text-sky-700 dark:text-sky-300 text-xs font-bold">📤 Exporter JSON</button>
-                    <label class="py-2 rounded-2xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 text-xs font-bold text-center cursor-pointer">
-                        📥 Importer JSON
-                        <input type="file" accept="application/json" onchange="importDataJson(event)" class="hidden" />
+                    <label class="block text-xs font-bold text-slate-500">Date de naissance
+                        <input id="pBirthDate" type="date" value="${p.birthDate || ''}" class="mt-1 w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-transparent px-3 py-2 text-sm" />
                     </label>
+                    <div class="grid grid-cols-2 gap-2">
+                        <label class="block text-xs font-bold text-slate-500">Poids naissance (kg)
+                            <input id="pBirthWeight" type="number" step="0.01" value="${p.birthWeightKg || ''}" class="mt-1 w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-transparent px-3 py-2 text-sm" />
+                        </label>
+                        <label class="block text-xs font-bold text-slate-500">Taille naissance (cm)
+                            <input id="pBirthHeight" type="number" step="0.1" value="${p.birthHeightCm || ''}" class="mt-1 w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-transparent px-3 py-2 text-sm" />
+                        </label>
+                    </div>
+                    <label class="block text-xs font-bold text-slate-500">URL photo portrait (optionnel)
+                        <input id="pPhotoUrl" type="url" value="${(p.photoUrl || '').replace(/"/g, '&quot;')}" placeholder="https://..." class="mt-1 w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-transparent px-3 py-2 text-sm" />
+                    </label>
+                    <label class="block text-xs font-bold text-slate-500">Code famille (synchro Firestore)
+                        <input id="pFamilyCode" type="text" value="${(state.familyCode || '').replace(/"/g, '&quot;')}" placeholder="Ex : NUAGE-2026" class="mt-1 w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-transparent px-3 py-2 text-sm" />
+                    </label>
+                    <div class="flex gap-2 pt-1">
+                        <button type="button" onclick="closeModal()" class="flex-1 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">Annuler</button>
+                        <button type="submit" class="flex-1 py-2.5 rounded-2xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-bold">Enregistrer</button>
+                    </div>
+                </form>
+                <div class="mt-4 pt-3 border-t border-slate-200 dark:border-slate-800 space-y-2">
+                    <div class="grid grid-cols-2 gap-2">
+                        <button type="button" onclick="downloadJsonExport()" class="py-2 rounded-2xl bg-amber-100 dark:bg-amber-900/40 text-amber-950 dark:text-amber-200 text-xs font-bold">📤 Exporter JSON</button>
+                        <label class="py-2 rounded-2xl bg-sky-100 dark:bg-sky-900/40 text-sky-950 dark:text-sky-200 text-xs font-bold text-center cursor-pointer">📥 Importer JSON<input type="file" accept=".json,application/json" onchange="importDataJson(event)" class="hidden" /></label>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button type="button" onclick="handleBackupRestore()" class="py-2 rounded-2xl bg-emerald-100 dark:bg-emerald-900/40 text-emerald-950 dark:text-emerald-200 text-xs font-bold">🛟 Backup auto</button>
+                        <button type="button" id="resetBtn" onclick="resetLocalData()" class="py-2 rounded-2xl bg-rose-100 dark:bg-rose-900/40 text-rose-950 dark:text-rose-200 text-xs font-bold">Réinitialiser</button>
+                    </div>
+                    <p id="settingsMsg" class="text-xs text-slate-500 text-center min-h-[1rem]"></p>
                 </div>
-
-                <div class="flex gap-2 mt-2">
-                    <button type="button" onclick="handleBackupRestore()" class="flex-1 py-2 rounded-2xl bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 text-xs font-bold">♻️ Backup auto</button>
-                    <button type="button" id="resetBtn" onclick="resetLocalData()" class="flex-1 py-2 rounded-2xl bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 text-xs font-bold">Réinitialiser</button>
-                </div>
-                <p id="settingsMsg" class="text-xs text-center text-slate-500 mt-2"></p>
             `);
         }
 
         function saveSettings(e) {
             e.preventDefault();
+            const prevCode = state.familyCode;
+            const birthDate = document.getElementById('pBirthDate').value;
+            const birthWeightKg = document.getElementById('pBirthWeight').value.trim();
+            const birthHeightCm = document.getElementById('pBirthHeight').value.trim();
+
             state.profile.name = document.getElementById('pName').value.trim() || 'Rosalia';
             state.profile.sex = document.getElementById('pSex').value;
-            state.profile.birthDate = document.getElementById('pBirth').value;
-            state.profile.weightKg = document.getElementById('pWeight').value.trim();
-            state.profile.heightCm = document.getElementById('pHeight').value.trim();
-            state.profile.photoUrl = sanitizePhotoUrl(document.getElementById('pPhoto').value);
+            state.profile.birthDate = birthDate;
+            state.profile.birthWeightKg = birthWeightKg;
+            state.profile.birthHeightCm = birthHeightCm;
+            state.profile.photoUrl = document.getElementById('pPhotoUrl').value.trim();
             state.familyCode = document.getElementById('pFamilyCode').value.trim();
-            ensureInitialGrowthEntry();
+
+            const bw = parseFloat(birthWeightKg);
+            const bh = parseFloat(birthHeightCm);
+            const birthIdx = (state.growthHistory || []).findIndex(g => g.id === 'growth_birth' || g.isBirth);
+            if (birthDate && (!isNaN(bw) || !isNaN(bh))) {
+                const entry = {
+                    id: 'growth_birth',
+                    date: birthDate,
+                    weightKg: !isNaN(bw) && bw > 0 ? bw : null,
+                    heightCm: !isNaN(bh) && bh > 0 ? bh : null,
+                    isBirth: true,
+                    note: 'Naissance',
+                    updatedAt: Date.now()
+                };
+                if (birthIdx >= 0) state.growthHistory[birthIdx] = entry;
+                else state.growthHistory.push(entry);
+            }
+
+            syncProfileFromLatestGrowth();
             saveState(true);
-            initFirebaseSync();
+            if (state.familyCode !== prevCode) initFirebaseSync();
             closeModal();
             renderAll();
         }
 
-        function exportDataJson() {
-            const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `petit-nuage-${getLocalDayKey()}.json`;
-            a.click();
-            URL.revokeObjectURL(url);
+        function downloadJsonExport() {
+            try {
+                const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `petit-nuage-${getLocalDayKey()}.json`;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+                const msg = document.getElementById('settingsMsg');
+                if (msg) msg.textContent = 'Export JSON téléchargé.';
+            } catch {
+                const msg = document.getElementById('settingsMsg');
+                if (msg) msg.textContent = "Impossible d'exporter le fichier.";
+            }
         }
 
         function importDataJson(e) {
