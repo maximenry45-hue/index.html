@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#FDFBF7">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <title>Petit Nuage — Suivi Bébé</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js pour les courbes -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <!-- Polices douces Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Quicksand', 'sans-serif'],
+                    },
+                    colors: {
+                        cream: {
+                            50: '#FDFBF7',
+                            100: '#F8F4EC',
+                            200: '#EFE8DB',
+                        },
+                        night: {
+                            800: '#1E293B',
+                            900: '#131C2E',
+                            950: '#0B1120',
+                        }
+                    }
+                }
+            }
+        };
+    </script>
+
+    <style>
+        body {
+            -webkit-tap-highlight-color: transparent;
+            transition: background-color 0.3s ease, color 0.3s ease;
+            overflow-x: hidden;
+            overscroll-behavior-y: none;
+            -webkit-text-size-adjust: 100%;
+        }
+        /* Empêche le zoom automatique d'iOS Safari sur les champs de saisie */
+        @media (max-width: 640px) {
+            input, select, textarea {
+                font-size: 16px !important;
+            }
+        }
+        /* Zones sûres iPhone (encoche / Dynamic Island & barre du bas) */
+        .safe-top {
+            padding-top: max(1.25rem, env(safe-area-inset-top));
+        }
+        .safe-bottom {
+            padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+        }
+        .safe-body-pb {
+            padding-bottom: calc(6rem + env(safe-area-inset-bottom));
+        }
+        .safe-modal-pb {
+            padding-bottom: max(1.25rem, env(safe-area-inset-bottom));
+        }
+        .font-display { font-family: 'Quicksand', sans-serif; }
+        @keyframes slideUp {
+            from { transform: translateY(24px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        .animate-slide-up { animation: slideUp 0.25s ease-out; }
+    </style>
+</head>
+<body class="bg-cream-50 text-slate-800 dark:bg-night-950 dark:text-slate-100 min-h-screen safe-body-pb">
+
+    <!-- Conteneur principal centré (Mobile-first) -->
+    <div class="max-w-lg mx-auto min-h-screen flex flex-col relative w-full overflow-x-hidden">
+
+        <!-- EN-TÊTE -->
+        <header class="sticky top-0 z-30 bg-cream-50/90 dark:bg-night-950/90 backdrop-blur-md px-4 safe-top pb-3 border-b border-cream-200/70 dark:border-night-800/80">
+            <div class="flex items-center justify-between gap-2">
+                <button onclick="openSettingsModal()" class="flex items-center gap-3 text-left active:scale-95 transition">
+                    <div id="headerAvatar" class="w-11 h-11 rounded-2xl bg-amber-100 dark:bg-amber-900/40 flex items-center justify-center text-2xl shadow-sm border border-amber-200/60 dark:border-amber-700/40">
+                        👶
+                    </div>
+                    <div>
+                        <h1 id="headerName" class="font-display font-bold text-lg leading-tight">Mon bébé</h1>
+                        <p id="headerMeta" class="text-xs text-slate-500 dark:text-slate-400">Configurer le profil</p>
+                    </div>
+                </button>
+
+                <div class="flex items-center gap-1.5">
+                    <button onclick="toggleTheme()" class="p-2.5 rounded-2xl bg-white dark:bg-night-900 border border-cream-200 dark:border-night-800 shadow-sm active:scale-95 transition" title="Mode nuit / jour">
+                        <span id="themeIcon">🌙</span>
+                    </button>
+                    <button onclick="openSettingsModal()" class="p-2.5 rounded-2xl bg-white dark:bg-night-900 border border-cream-200 dark:border-night-800 shadow-sm active:scale-95 transition" title="Réglages">
+                        ⚙️
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- CONTENU PRINCIPAL -->
+        <main class="flex-1 px-4 pt-4 space-y-4">
+
+            <!-- VUE : TABLEAU DE BORD -->
+            <section id="view-dashboard" class="space-y-4">
+
+                <!-- Chronomètre de sommeil actif -->
+                <div id="activeSleepBanner" class="hidden rounded-3xl p-4 bg-indigo-600 text-white shadow-lg flex items-center justify-between gap-3">
+                    <div>
+                        <p class="text-xs uppercase tracking-wider text-indigo-200 font-semibold">Sommeil en cours</p>
+                        <p id="activeSleepTimer" class="font-display font-bold text-2xl tabular-nums">00:00:00</p>
+                    </div>
+                    <button onclick="stopSleepTimer()" class="px-4 py-2.5 rounded-2xl bg-white text-indigo-700 font-semibold text-sm shadow active:scale-95 transition">
+                        Réveil ☀️
+                    </button>
+                </div>
+
+                <!-- Actions rapides -->
+                <div class="grid grid-cols-3 gap-2.5">
+                    <button onclick="openBottleModal()" class="p-3.5 rounded-3xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200/70 dark:border-amber-800/40 flex flex-col items-center gap-1.5 shadow-sm active:scale-95 transition">
+                        <span class="text-2xl">🍼</span>
+                        <span class="text-xs font-semibold text-amber-900 dark:text-amber-200">Biberon</span>
+                    </button>
+                    <button onclick="handleSleepAction()" class="p-3.5 rounded-3xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200/70 dark:border-indigo-800/40 flex flex-col items-center gap-1.5 shadow-sm active:scale-95 transition">
+                        <span class="text-2xl">😴</span>
+                        <span id="sleepBtnLabel" class="text-xs font-semibold text-indigo-900 dark:text-indigo-200">Sommeil</span>
+                    </button>
+                    <button onclick="openDiaperModal()" class="p-3.5 rounded-3xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200/70 dark:border-emerald-800/40 flex flex-col items-center gap-1.5 shadow-sm active:scale-95 transition">
+                        <span class="text-2xl">🧷</span>
+                        <span class="text-xs font-semibold text-emerald-900 dark:text-emerald-200">Couche</span>
+                    </button>
+                </div>
+
+                <!-- Carte Objectif Lait & Estimateur Prochain Biberon -->
+                <div class="rounded-3xl bg-white dark:bg-night-900 p-4 border border-cream-200 dark:border-night-800 shadow-sm space-y-3">
+                    <div class="flex items-start justify-between gap-2">
+                        <div>
+                            <h2 class="font-display font-bold text-base">Objectif lait du jour</h2>
+                            <p id="milkTargetSubtitle" class="text-xs text-slate-500 dark:text-slate-400">Renseignez le profil pour un calcul personnalisé</p>
+                        </div>
+                        <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-200">
+                            <span id="milkTodayTotal">0</span> ml
+                        </span>
+                    </div>
+
+                    <div class="w-full h-3 rounded-full bg-cream-100 dark:bg-night-800 overflow-hidden">
+                        <div id="milkProgressBar" class="h-full rounded-full bg-amber-400 transition-all duration-500" style="width: 0%"></div>
+                    </div>
+
+                    <div class="flex items-center justify-between text-xs text-slate-600 dark:text-slate-400">
+                        <span id="milkProgressText">0 % de l'objectif</span>
+                        <span id="milkGoalLabel">Objectif : — ml</span>
+                    </div>
+
+                    <!-- Estimateur intelligent prochain biberon -->
+                    <div id="nextBottleCard" class="rounded-2xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200/60 dark:border-amber-800/40 p-3 text-xs space-y-1">
+                        <p class="font-semibold text-amber-900 dark:text-amber-200">✨ Prochain biberon estimé</p>
+                        <p id="nextBottleText" class="text-slate-600 dark:text-slate-300">Ajoutez un premier biberon pour estimer l'heure et la quantité du suivant.</p>
+                    </div>
+                </div>
+
+                <!-- Carte Prédiction Sommeil -->
+                <div class="rounded-3xl bg-white dark:bg-night-900 p-4 border border-cream-200 dark:border-night-800 shadow-sm space-y-2">
+                    <div class="flex items-center justify-between">
+                        <h2 class="font-display font-bold text-base">Prédiction sommeil</h2>
+                        <span class="text-lg">🌙</span>
+                    </div>
+                    <p id="sleepPredictionTitle" class="text-sm font-semibold text-indigo-700 dark:text-indigo-300">En attente de données</p>
+                    <p id="sleepPredictionDesc" class="text-xs text-slate-500 dark:text-slate-400">Enregistrez une sieste ou une nuit pour estimer le prochain endormissement selon la fenêtre d'éveil de son âge.</p>
+                </div>
+
+                <!-- Résumé rapide du jour -->
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="rounded-3xl bg-white dark:bg-night-900 p-4 border border-cream-200 dark:border-night-800 shadow-sm">
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Sommeil aujourd'hui</p>
+                        <p id="sleepTodayTotal" class="font-display font-bold text-xl mt-1">0 min</p>
+                    </div>
+                    <div class="rounded-3xl bg-white dark:bg-night-900 p-4 border border-cream-200 dark:border-night-800 shadow-sm">
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Couches aujourd'hui</p>
+                        <p id="diapersTodayTotal" class="font-display font-bold text-xl mt-1">0</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- VUE : JOURNAL -->
+            <section id="view-journal" class="hidden space-y-3">
+                <div class="flex items-center justify-between">
+                    <h2 class="font-display font-bold text-lg">Journal</h2>
+                    <div class="flex gap-1.5 text-xs">
+                        <button onclick="setFilter('all')" id="filter-all" class="px-3 py-1.5 rounded-full font-semibold bg-slate-800 text-white dark:bg-white dark:text-slate-900">Tout</button>
+                        <button onclick="setFilter('bottle')" id="filter-bottle" class="px-3 py-1.5 rounded-full font-semibold bg-white dark:bg-night-900 border border-cream-200 dark:border-night-800">🍼</button>
+                        <button onclick="setFilter('sleep')" id="filter-sleep" class="px-3 py-1.5 rounded-full font-semibold bg-white dark:bg-night-900 border border-cream-200 dark:border-night-800">😴</button>
+                        <button onclick="setFilter('diaper')" id="filter-diaper" class="px-3 py-1.5 rounded-full font-semibold bg-white dark:bg-night-900 border border-cream-200 dark:border-night-800">🧷</button>
+                    </div>
+                </div>
+                <div id="journalList" class="space-y-2.5"></div>
+            </section>
+
+            <!-- VUE : COURBES & STATS -->
+            <section id="view-charts" class="hidden space-y-4">
+                <h2 class="font-display font-bold text-lg">Courbes & Croissance</h2>
+
+                <div class="rounded-3xl bg-white dark:bg-night-900 p-4 border border-cream-200 dark:border-night-800 shadow-sm space-y-2">
+                    <h3 class="font-display font-semibold text-sm">Lait sur 7 jours (ml)</h3>
+                    <div class="h-44"><canvas id="milkChart"></canvas></div>
+                </div>
+
+                <div class="rounded-3xl bg-white dark:bg-night-900 p-4 border border-cream-200 dark:border-night-800 shadow-sm space-y-2">
+                    <h3 class="font-display font-semibold text-sm">Sommeil sur 7 jours (heures)</h3>
+                    <div class="h-44"><canvas id="sleepChart"></canvas></div>
+                </div>
+
+                <div class="rounded-3xl bg-white dark:bg-night-900 p-4 border border-cream-200 dark:border-night-800 shadow-sm space-y-2">
+                    <div class="flex items-center justify-between">
+                        <h3 class="font-display font-semibold text-sm">Poids vs moyenne OMS (kg)</h3>
+                        <span id="weightRefBadge" class="text-[11px] font-medium text-slate-500 dark:text-slate-400"></span>
+                    </div>
+                    <div class="h-44"><canvas id="weightChart"></canvas></div>
+                </div>
+
+                <div class="rounded-3xl bg-white dark:bg-night-900 p-4 border border-cream-200 dark:border-night-800 shadow-sm space-y-2">
+                    <div class="flex items-center justify-between">
+                        <h3 class="font-display font-semibold text-sm">Taille vs moyenne OMS (cm)</h3>
+                        <span id="heightRefBadge" class="text-[11px] font-medium text-slate-500 dark:text-slate-400"></span>
+                    </div>
+                    <div class="h-44"><canvas id="heightChart"></canvas></div>
+                </div>
+            </section>
+        </main>
+
+        <!-- BARRE DE NAVIGATION INFÉRIEURE -->
+        <nav class="fixed bottom-0 left-0 right-0 z-30 bg-white/90 dark:bg-night-900/90 backdrop-blur-lg border-t border-cream-200 dark:border-night-800 safe-bottom">
+            <div class="max-w-lg mx-auto flex items-center justify-around py-2 px-4">
+                <button onclick="switchTab('dashboard')" id="nav-dashboard" class="flex flex-col items-center gap-0.5 text-amber-600 dark:text-amber-400 font-semibold px-4 py-1">
+                    <span class="text-xl">🏠</span>
+                    <span class="text-[11px]">Accueil</span>
+                </button>
+                <button onclick="switchTab('journal')" id="nav-journal" class="flex flex-col items-center gap-0.5 text-slate-400 px-4 py-1">
+                    <span class="text-xl">📖</span>
+                    <span class="text-[11px]">Journal</span>
+                </button>
+                <button onclick="switchTab('charts')" id="nav-charts" class="flex flex-col items-center gap-0.5 text-slate-400 px-4 py-1">
+                    <span class="text-xl">📈</span>
+                    <span class="text-[11px]">Courbes</span>
+                </button>
+            </div>
+        </nav>
+    </div>
+
+    <!-- SYSTÈME DE MODALES -->
+    <div id="modalBackdrop" class="fixed inset-0 z-50 bg-slate-900/40 dark:bg-black/65 backdrop-blur-sm hidden flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="closeModalOnBackdrop(event)">
+        <div id="modalContent" class="w-full max-w-lg bg-cream-50 dark:bg-night-900 rounded-t-[2rem] sm:rounded-[2rem] border-t sm:border border-cream-200 dark:border-night-800 shadow-2xl max-h-[90vh] overflow-y-auto p-5 safe-modal-pb animate-slide-up">
+        </div>
+    </div>
+
+    <script>
+        const STORAGE_KEY = 'petit_nuage_v1_state';
+
+        // État vierge par défaut
+        const defaultState = {
+            profile: {
+                name: '',
+                sex: 'girl', // 'girl' | 'boy'
+                birthDate: '',
+                weightKg: '',
+                heightCm: '',
+                avatar: '👶'
+            },
+            theme: 'light',
+            activeSleepStart: null,
+            entries: [] // { id, type: 'bottle'|'sleep'|'diaper', timestamp, ... }
+        };
+
+        // Repères moyens OMS (0 à 12 mois)
+        const WHO_WEIGHT = {
+            girl: [3.2, 4.2, 5.1, 5.8, 6.4, 6.9, 7.3, 7.6, 7.9, 8.2, 8.5, 8.7, 8.9],
+            boy:  [3.3, 4.5, 5.6, 6.4, 7.0, 7.5, 7.9, 8.3, 8.6, 8.9, 9.2, 9.4, 9.6]
+        };
+        const WHO_HEIGHT = {
+            girl: [49.1, 53.7, 57.1, 59.8, 62.1, 64.0, 65.7, 67.3, 68.7, 70.1, 71.5, 72.8, 74.0],
+            boy:  [49.9, 54.7, 58.4, 61.4, 63.9, 65.9, 67.6, 69.2, 70.6, 72.0, 73.3, 74.5, 75.7]
+        };
+
+        let state = loadState();
+        let currentFilter = 'all';
+        let sleepInterval = null;
+        let charts = {};
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return JSON.parse(JSON.stringify(defaultState));
+                const parsed = JSON.parse(raw);
+                return {
+                    ...JSON.parse(JSON.stringify(defaultState)),
+                    ...parsed,
+                    profile: { ...defaultState.profile, ...(parsed.profile || {}) }
+                };
+            } catch {
+                return JSON.parse(JSON.stringify(defaultState));
+            }
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            } catch (e) {
+                console.warn('Sauvegarde locale impossible', e);
+            }
+        }
+
+        // Utilitaires dates & durées
+        function getAgeMonths() {
+            if (!state.profile.birthDate) return null;
+            const birth = new Date(state.profile.birthDate + 'T00:00:00');
+            if (isNaN(birth.getTime())) return null;
+            const now = new Date();
+            const days = (now - birth) / (1000 * 60 * 60 * 24);
+            return Math.max(0, days / 30.4375);
+        }
+
+        function formatAgeLabel() {
+            const months = getAgeMonths();
+            if (months === null) return 'Configurer le profil';
+            if (months < 1) {
+                const days = Math.floor(months * 30.4375);
+                return `${days} jour${days > 1 ? 's' : ''}`;
+            }
+            const m = Math.floor(months);
+            return `${m} mois`;
+        }
+
+        function formatTimeShort(ts) {
+            return new Date(ts).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+        }
+
+        function formatDuration(minutes) {
+            const m = Math.max(0, Math.round(minutes));
+            if (m < 60) return `${m} min`;
+            const h = Math.floor(m / 60);
+            const r = m % 60;
+            return r ? `${h}h${String(r).padStart(2, '0')}` : `${h}h`;
+        }
+
+        function formatTimerHMS(ms) {
+            const total = Math.max(0, Math.floor(ms / 1000));
+            const h = Math.floor(total / 3600);
+            const m = Math.floor((total % 3600) / 60);
+            const s = total % 60;
+            return [h, m, s].map(v => String(v).padStart(2, '0')).join(':');
+        }
+
+        function isToday(ts) {
+            const d = new Date(ts);
+            const n = new Date();
+            return d.getFullYear() === n.getFullYear() && d.getMonth() === n.getMonth() && d.getDate() === n.getDate();
+        }
+
+        function getTimeInput(ts = Date.now()) {
+            const d = new Date(ts);
+            return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+        }
+
+        function buildTimestampFromTimeInput(timeStr) {
+            const [h, m] = timeStr.split(':').map(Number);
+            const d = new Date();
+            d.setHours(h || 0, m || 0, 0, 0);
+            return d.getTime();
+        }
+
+        // Thème
+        function applyTheme() {
+            const isDark = state.theme === 'dark';
+            document.documentElement.classList.toggle('dark', isDark);
+            document.getElementById('themeIcon').textContent = isDark ? '☀️' : '🌙';
+        }
+
+        function toggleTheme() {
+            state.theme = state.theme === 'dark' ? 'light' : 'dark';
+            saveState();
+            applyTheme();
+            renderCharts();
+        }
+
+        // Calcul objectif lait quotidien (poids, taille, sexe, âge)
+        function calculateMilkTarget() {
+            const w = parseFloat(state.profile.weightKg);
+            const h = parseFloat(state.profile.heightCm);
+            const sex = state.profile.sex === 'boy' ? 'boy' : 'girl';
+            const months = getAgeMonths();
+
+            if (!isNaN(w) && w > 0) {
+                // Règle d'Appert : poids (g) / 10 + 250 ml, borné par repères pédiatriques
+                let target = Math.round((w * 1000) / 10 + 250);
+                const minRef = Math.round(w * 120);
+                const maxRef = Math.round(w * 160);
+                target = Math.max(minRef, Math.min(maxRef, target));
+
+                let note = `Basé sur ${w} kg`;
+                if (months !== null && months <= 12) {
+                    const idx = Math.min(12, Math.round(months));
+                    const whoH = WHO_HEIGHT[sex][idx];
+                    if (!isNaN(h) && h > 0) {
+                        const diff = h - whoH;
+                        if (diff > 2) target += 20;
+                        else if (diff < -2) target -= 15;
+                        note += `, ${h} cm (${sex === 'boy' ? 'garçon' : 'fille'})`;
+                    }
+                }
+                return { target: Math.round(target / 10) * 10, note: `${note} • repère indicatif` };
+            }
+
+            if (months !== null) {
+                let target = 750;
+                if (months < 1) target = 550;
+                else if (months < 2) target = 650;
+                else if (months < 4) target = 750;
+                else if (months < 6) target = 850;
+                else target = 600;
+                return { target, note: `Estimation par âge (${formatAgeLabel()})` };
+            }
+
+            return { target: null, note: 'Renseignez le profil pour un calcul personnalisé' };
+        }
+
+        // Rendu En-tête
+        function renderHeader() {
+            document.getElementById('headerAvatar').textContent = state.profile.avatar || '👶';
+            document.getElementById('headerName').textContent = state.profile.name || 'Mon bébé';
+            const parts = [];
+            if (state.profile.birthDate) parts.push(formatAgeLabel());
+            if (state.profile.weightKg) parts.push(`${state.profile.weightKg} kg`);
+            if (state.profile.heightCm) parts.push(`${state.profile.heightCm} cm`);
+            document.getElementById('headerMeta').textContent = parts.length ? parts.join(' • ') : 'Configurer le profil';
+        }
+
+        // Rendu Tableau de bord
+        function renderDashboard() {
+            const todayEntries = state.entries.filter(e => isToday(e.timestamp));
+            const milkToday = todayEntries
+                .filter(e => e.type === 'bottle')
+                .reduce((sum, e) => sum + (Number(e.ml) || 0), 0);
+            const sleepTodayMin = todayEntries
+                .filter(e => e.type === 'sleep')
+                .reduce((sum, e) => sum + (Number(e.durationMin) || 0), 0);
+            const diapersToday = todayEntries.filter(e => e.type === 'diaper').length;
+
+            document.getElementById('milkTodayTotal').textContent = milkToday;
+            document.getElementById('sleepTodayTotal').textContent = formatDuration(sleepTodayMin);
+            document.getElementById('diapersTodayTotal').textContent = diapersToday;
+
+            const { target, note } = calculateMilkTarget();
+            document.getElementById('milkTargetSubtitle').textContent = note;
+            if (target) {
+                const pct = Math.min(100, Math.round((milkToday / target) * 100));
+                document.getElementById('milkProgressBar').style.width = `${pct}%`;
+                document.getElementById('milkProgressText').textContent = `${pct} % de l'objectif`;
+                document.getElementById('milkGoalLabel').textContent = `Objectif : ${target} ml`;
+            } else {
+                document.getElementById('milkProgressBar').style.width = '0%';
+                document.getElementById('milkProgressText').textContent = 'En attente du profil';
+                document.getElementById('milkGoalLabel').textContent = 'Objectif : — ml';
+            }
+
+            // Estimateur prochain biberon
+            const bottles = state.entries.filter(e => e.type === 'bottle').sort((a, b) => b.timestamp - a.timestamp);
+            const sleeps = state.entries.filter(e => e.type === 'sleep').sort((a, b) => b.timestamp - a.timestamp);
+            const nextText = document.getElementById('nextBottleText');
+            if (bottles.length > 0) {
+                const lastB = bottles[0];
+                const lastMl = Number(lastB.ml) || 120;
+                const months = getAgeMonths() ?? 2;
+                let baseIntervalMin = months < 2 ? 180 : months < 5 ? 210 : 240;
+                if (lastMl < 90) baseIntervalMin -= 30;
+                else if (lastMl > 160) baseIntervalMin += 20;
+
+                let estMl = target ? Math.round(target / (months < 2 ? 7 : months < 5 ? 5 : 4) / 10) * 10 : lastMl;
+                if (sleeps.length > 0 && (sleeps[0].durationMin || 0) >= 90) {
+                    estMl += 15;
+                }
+                const nextTime = lastB.timestamp + baseIntervalMin * 60000;
+                nextText.textContent = `Environ ${estMl} ml vers ${formatTimeShort(nextTime)} (dernier : ${lastMl} ml à ${formatTimeShort(lastB.timestamp)}).`;
+            } else {
+                nextText.textContent = "Ajoutez un premier biberon pour estimer l'heure et la quantité du suivant.";
+            }
+
+            // Prédiction sommeil
+            const sleepTitle = document.getElementById('sleepPredictionTitle');
+            const sleepDesc = document.getElementById('sleepPredictionDesc');
+            if (state.activeSleepStart) {
+                sleepTitle.textContent = 'Bébé dort actuellement 💤';
+                sleepDesc.textContent = `Endormi à ${formatTimeShort(state.activeSleepStart)}. Appuyez sur "Réveil" quand il se réveille.`;
+            } else if (sleeps.length > 0) {
+                const lastS = sleeps[0];
+                const months = getAgeMonths() ?? 3;
+                const wakeWindow = months < 1 ? 55 : months < 3 ? 85 : months < 5 ? 115 : months < 8 ? 150 : 195;
+                const nextSleepTs = lastS.timestamp + wakeWindow * 60000;
+                sleepTitle.textContent = `Prochain dodo vers ${formatTimeShort(nextSleepTs)}`;
+                sleepDesc.textContent = `Fenêtre d'éveil estimée : ~${formatDuration(wakeWindow)} après le dernier réveil.`;
+            } else {
+                sleepTitle.textContent = 'En attente de données';
+                sleepDesc.textContent = "Enregistrez une sieste ou une nuit pour estimer le prochain endormissement selon la fenêtre d'éveil de son âge.";
+            }
+
+            updateSleepBanner();
+        }
+
+        function updateSleepBanner() {
+            const banner = document.getElementById('activeSleepBanner');
+            const btnLabel = document.getElementById('sleepBtnLabel');
+            if (state.activeSleepStart) {
+                banner.classList.remove('hidden');
+                btnLabel.textContent = 'Réveil';
+                if (!sleepInterval) {
+                    sleepInterval = setInterval(() => {
+                        document.getElementById('activeSleepTimer').textContent = formatTimerHMS(Date.now() - state.activeSleepStart);
+                    }, 1000);
+                }
+                document.getElementById('activeSleepTimer').textContent = formatTimerHMS(Date.now() - state.activeSleepStart);
+            } else {
+                banner.classList.add('hidden');
+                btnLabel.textContent = 'Sommeil';
+                if (sleepInterval) {
+                    clearInterval(sleepInterval);
+                    sleepInterval = null;
+                }
+            }
+        }
+
+        // Actions rapides
+        function handleSleepAction() {
+            if (state.activeSleepStart) {
+                stopSleepTimer();
+            } else {
+                state.activeSleepStart = Date.now();
+                saveState();
+                renderAll();
+            }
+        }
+
+        function stopSleepTimer() {
+            if (!state.activeSleepStart) return;
+            const durationMin = Math.max(1, Math.round((Date.now() - state.activeSleepStart) / 60000));
+            state.entries.push({
+                id: Date.now().toString(),
+                type: 'sleep',
+                timestamp: Date.now(),
+                durationMin,
+                note: 'Chrono'
+            });
+            state.activeSleepStart = null;
+            saveState();
+            renderAll();
+        }
+
+        // Journal
+        function setFilter(f) {
+            currentFilter = f;
+            ['all', 'bottle', 'sleep', 'diaper'].forEach(k => {
+                const btn = document.getElementById(`filter-${k}`);
+                if (k === f) {
+                    btn.className = 'px-3 py-1.5 rounded-full font-semibold bg-slate-800 text-white dark:bg-white dark:text-slate-900';
+                } else {
+                    btn.className = 'px-3 py-1.5 rounded-full font-semibold bg-white dark:bg-night-900 border border-cream-200 dark:border-night-800';
+                }
+            });
+            renderJournal();
+        }
+
+        function renderJournal() {
+            const list = document.getElementById('journalList');
+            const filtered = state.entries
+                .filter(e => currentFilter === 'all' || e.type === currentFilter)
+                .sort((a, b) => b.timestamp - a.timestamp);
+
+            if (!filtered.length) {
+                list.innerHTML = `<div class="rounded-3xl bg-white dark:bg-night-900 p-6 text-center text-sm text-slate-400 border border-cream-200 dark:border-night-800">Aucune entrée pour le moment.</div>`;
+                return;
+            }
+
+            list.innerHTML = filtered.map(e => {
+                let icon = '🍼', title = '', sub = '';
+                if (e.type === 'bottle') {
+                    icon = '🍼';
+                    title = `Biberon • ${e.ml} ml`;
+                    sub = e.note || '';
+                } else if (e.type === 'sleep') {
+                    icon = '😴';
+                    title = `Sommeil • ${formatDuration(e.durationMin)}`;
+                    sub = e.note || '';
+                } else {
+                    icon = '🧷';
+                    title = `Couche • ${e.kind || 'Pipi'}`;
+                    sub = e.note || '';
+                }
+                const dateLabel = new Date(e.timestamp).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' });
+                return `
+                    <div class="rounded-3xl bg-white dark:bg-night-900 p-3.5 border border-cream-200 dark:border-night-800 shadow-sm flex items-center justify-between gap-3">
+                        <div class="flex items-center gap-3">
+                            <span class="text-2xl">${icon}</span>
+                            <div>
+                                <p class="font-semibold text-sm">${title}</p>
+                                <p class="text-xs text-slate-500 dark:text-slate-400">${dateLabel} à ${formatTimeShort(e.timestamp)}${sub ? ' • ' + sub : ''}</p>
+                            </div>
+                        </div>
+                        <button onclick="deleteEntry('${e.id}')" class="p-2 text-slate-300 hover:text-rose-500 transition" title="Supprimer">✕</button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function deleteEntry(id) {
+            state.entries = state.entries.filter(e => e.id !== id);
+            saveState();
+            renderAll();
+        }
+
+        // Courbes Chart.js
+        function renderCharts() {
+            const isDark = state.theme === 'dark';
+            const gridColor = isDark ? 'rgba(148,163,184,0.12)' : 'rgba(148,163,184,0.2)';
+            const textColor = isDark ? '#CBD5E1' : '#475569';
+
+            const labels7 = [];
+            const milk7 = [];
+            const sleep7 = [];
+            for (let i = 6; i >= 0; i--) {
+                const d = new Date();
+                d.setDate(d.getDate() - i);
+                labels7.push(d.toLocaleDateString('fr-FR', { weekday: 'short' }));
+                const dayEntries = state.entries.filter(e => {
+                    const ed = new Date(e.timestamp);
+                    return ed.getDate() === d.getDate() && ed.getMonth() === d.getMonth() && ed.getFullYear() === d.getFullYear();
+                });
+                milk7.push(dayEntries.filter(e => e.type === 'bottle').reduce((s, e) => s + (Number(e.ml) || 0), 0));
+                sleep7.push(+(dayEntries.filter(e => e.type === 'sleep').reduce((s, e) => s + (Number(e.durationMin) || 0), 0) / 60).toFixed(1));
+            }
+
+            const baseOpts = {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    x: { grid: { display: false }, ticks: { color: textColor, font: { size: 11 } } },
+                    y: { beginAtZero: true, grid: { color: gridColor }, ticks: { color: textColor, font: { size: 11 } } }
+                }
+            };
+
+            if (charts.milk) charts.milk.destroy();
+            charts.milk = new Chart(document.getElementById('milkChart'), {
+                type: 'bar',
+                data: { labels: labels7, datasets: [{ data: milk7, backgroundColor: '#FBBF24', borderRadius: 8 }] },
+                options: baseOpts
+            });
+
+            if (charts.sleep) charts.sleep.destroy();
+            charts.sleep = new Chart(document.getElementById('sleepChart'), {
+                type: 'bar',
+                data: { labels: labels7, datasets: [{ data: sleep7, backgroundColor: '#818CF8', borderRadius: 8 }] },
+                options: baseOpts
+            });
+
+            // Courbes OMS Poids / Taille
+            const sex = state.profile.sex === 'boy' ? 'boy' : 'girl';
+            const months = getAgeMonths();
+            const mLabels = ['0m', '1m', '2m', '3m', '4m', '5m', '6m', '7m', '8m', '9m', '10m', '11m', '12m'];
+            const wIdx = months !== null ? Math.min(12, Math.round(months)) : null;
+
+            const userWeight = Array(13).fill(null);
+            if (wIdx !== null && state.profile.weightKg) userWeight[wIdx] = parseFloat(state.profile.weightKg);
+            const userHeight = Array(13).fill(null);
+            if (wIdx !== null && state.profile.heightCm) userHeight[wIdx] = parseFloat(state.profile.heightCm);
+
+            document.getElementById('weightRefBadge').textContent = (wIdx !== null && state.profile.weightKg)
+                ? `Moy. OMS : ${WHO_WEIGHT[sex][wIdx]} kg`
+                : '';
+            document.getElementById('heightRefBadge').textContent = (wIdx !== null && state.profile.heightCm)
+                ? `Moy. OMS : ${WHO_HEIGHT[sex][wIdx]} cm`
+                : '';
+
+            if (charts.weight) charts.weight.destroy();
+            charts.weight = new Chart(document.getElementById('weightChart'), {
+                type: 'line',
+                data: {
+                    labels: mLabels,
+                    datasets: [
+                        { label: 'Moyenne OMS', data: WHO_WEIGHT[sex], borderColor: '#94A3B8', borderDash: [5, 5], tension: 0.3, pointRadius: 0 },
+                        { label: 'Bébé', data: userWeight, borderColor: '#10B981', backgroundColor: '#10B981', pointRadius: 6 }
+                    ]
+                },
+                options: { ...baseOpts, plugins: { legend: { display: true, labels: { color: textColor, boxWidth: 10, font: { size: 10 } } } } }
+            });
+
+            if (charts.height) charts.height.destroy();
+            charts.height = new Chart(document.getElementById('heightChart'), {
+                type: 'line',
+                data: {
+                    labels: mLabels,
+                    datasets: [
+                        { label: 'Moyenne OMS', data: WHO_HEIGHT[sex], borderColor: '#94A3B8', borderDash: [5, 5], tension: 0.3, pointRadius: 0 },
+                        { label: 'Bébé', data: userHeight, borderColor: '#3B82F6', backgroundColor: '#3B82F6', pointRadius: 6 }
+                    ]
+                },
+                options: { ...baseOpts, plugins: { legend: { display: true, labels: { color: textColor, boxWidth: 10, font: { size: 10 } } } } }
+            });
+        }
+
+        // Navigation
+        function switchTab(tab) {
+            ['dashboard', 'journal', 'charts'].forEach(t => {
+                document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab);
+                const nav = document.getElementById(`nav-${t}`);
+                if (t === tab) {
+                    nav.className = 'flex flex-col items-center gap-0.5 text-amber-600 dark:text-amber-400 font-semibold px-4 py-1';
+                } else {
+                    nav.className = 'flex flex-col items-center gap-0.5 text-slate-400 px-4 py-1';
+                }
+            });
+            if (tab === 'charts') renderCharts();
+        }
+
+        // Modales
+        function openModal(html) {
+            document.getElementById('modalContent').innerHTML = html;
+            document.getElementById('modalBackdrop').classList.remove('hidden');
+        }
+        function closeModal() {
+            document.getElementById('modalBackdrop').classList.add('hidden');
+        }
+        function closeModalOnBackdrop(e) {
+            if (e.target.id === 'modalBackdrop') closeModal();
+        }
+
+        function openBottleModal() {
+            openModal(`
+                <h3 class="font-display font-bold text-lg mb-4">🍼 Ajouter un biberon</h3>
+                <form onsubmit="submitBottle(event)" class="space-y-4">
+                    <div>
+                        <label class="text-xs font-semibold text-slate-500">Quantité (ml)</label>
+                        <input id="bMl" type="number" inputmode="numeric" required placeholder="120" class="w-full mt-1 p-3 rounded-2xl bg-white dark:bg-night-800 border border-cream-200 dark:border-night-800 outline-none">
+                    </div>
+                    <div>
+                        <label class="text-xs font-semibold text-slate-500">Heure</label>
+                        <input id="bTime" type="time" value="${getTimeInput()}" class="w-full mt-1 p-3 rounded-2xl bg-white dark:bg-night-800 border border-cream-200 dark:border-night-800 outline-none">
+                    </div>
+                    <div class="flex gap-2">
+                        <button type="button" onclick="closeModal()" class="flex-1 py-3 rounded-2xl bg-cream-200 dark:bg-night-800 font-semibold text-sm">Annuler</button>
+                        <button type="submit" class="flex-1 py-3 rounded-2xl bg-amber-400 text-amber-950 font-bold text-sm">Enregistrer</button>
+                    </div>
+                </form>
+            `);
+        }
+        function submitBottle(e) {
+            e.preventDefault();
+            const ml = Number(document.getElementById('bMl').value);
+            const ts = buildTimestampFromTimeInput(document.getElementById('bTime').value);
+            state.entries.push({ id: Date.now().toString(), type: 'bottle', timestamp: ts, ml });
+            saveState();
+            closeModal();
+            renderAll();
+        }
+
+        function openDiaperModal() {
+            openModal(`
+                <h3 class="font-display font-bold text-lg mb-4">🧷 Ajouter une couche</h3>
+                <form onsubmit="submitDiaper(event)" class="space-y-4">
+                    <div>
+                        <label class="text-xs font-semibold text-slate-500">Type</label>
+                        <select id="dKind" class="w-full mt-1 p-3 rounded-2xl bg-white dark:bg-night-800 border border-cream-200 dark:border-night-800 outline-none">
+                            <option value="Pipi">Pipi</option>
+                            <option value="Selle">Selle</option>
+                            <option value="Mixte">Mixte</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="text-xs font-semibold text-slate-500">Heure</label>
+                        <input id="dTime" type="time" value="${getTimeInput()}" class="w-full mt-1 p-3 rounded-2xl bg-white dark:bg-night-800 border border-cream-200 dark:border-night-800 outline-none">
+                    </div>
+                    <div class="flex gap-2">
+                        <button type="button" onclick="closeModal()" class="flex-1 py-3 rounded-2xl bg-cream-200 dark:bg-night-800 font-semibold text-sm">Annuler</button>
+                        <button type="submit" class="flex-1 py-3 rounded-2xl bg-emerald-500 text-white font-bold text-sm">Enregistrer</button>
+                    </div>
+                </form>
+            `);
+        }
+        function submitDiaper(e) {
+            e.preventDefault();
+            const kind = document.getElementById('dKind').value;
+            const ts = buildTimestampFromTimeInput(document.getElementById('dTime').value);
+            state.entries.push({ id: Date.now().toString(), type: 'diaper', timestamp: ts, kind });
+            saveState();
+            closeModal();
+            renderAll();
+        }
+
+        function openSettingsModal() {
+            const p = state.profile;
+            openModal(`
+                <h3 class="font-display font-bold text-lg mb-4">⚙️ Profil de bébé</h3>
+                <form onsubmit="saveProfile(event)" class="space-y-3.5">
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="text-xs font-semibold text-slate-500">Prénom</label>
+                            <input id="pName" type="text" value="${p.name}" placeholder="Ex: Emma" class="w-full mt-1 p-3 rounded-2xl bg-white dark:bg-night-800 border border-cream-200 dark:border-night-800 outline-none">
+                        </div>
+                        <div>
+                            <label class="text-xs font-semibold text-slate-500">Sexe</label>
+                            <select id="pSex" class="w-full mt-1 p-3 rounded-2xl bg-white dark:bg-night-800 border border-cream-200 dark:border-night-800 outline-none">
+                                <option value="girl" ${p.sex === 'girl' ? 'selected' : ''}>Fille</option>
+                                <option value="boy" ${p.sex === 'boy' ? 'selected' : ''}>Garçon</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="text-xs font-semibold text-slate-500">Date de naissance</label>
+                        <input id="pBirth" type="date" value="${p.birthDate}" class="w-full mt-1 p-3 rounded-2xl bg-white dark:bg-night-800 border border-cream-200 dark:border-night-800 outline-none">
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="text-xs font-semibold text-slate-500">Poids (kg)</label>
+                            <input id="pWeight" type="number" step="0.01" inputmode="decimal" value="${p.weightKg}" placeholder="5.4" class="w-full mt-1 p-3 rounded-2xl bg-white dark:bg-night-800 border border-cream-200 dark:border-night-800 outline-none">
+                        </div>
+                        <div>
+                            <label class="text-xs font-semibold text-slate-500">Taille (cm)</label>
+                            <input id="pHeight" type="number" step="0.1" inputmode="decimal" value="${p.heightCm}" placeholder="58" class="w-full mt-1 p-3 rounded-2xl bg-white dark:bg-night-800 border border-cream-200 dark:border-night-800 outline-none">
+                        </div>
+                    </div>
+                    <div class="flex gap-2 pt-2">
+                        <button type="button" onclick="closeModal()" class="flex-1 py-3 rounded-2xl bg-cream-200 dark:bg-night-800 font-semibold text-sm">Fermer</button>
+                        <button type="submit" class="flex-1 py-3 rounded-2xl bg-slate-900 dark:bg-amber-400 text-white dark:text-amber-950 font-bold text-sm">Enregistrer le profil</button>
+                    </div>
+                    <button type="button" onclick="resetAllData()" class="w-full py-2 text-xs text-rose-500 font-semibold mt-2">Tout réinitialiser</button>
+                </form>
+            `);
+        }
+
+        function saveProfile(e) {
+            e.preventDefault();
+            state.profile.name = document.getElementById('pName').value.trim();
+            state.profile.sex = document.getElementById('pSex').value;
+            state.profile.birthDate = document.getElementById('pBirth').value;
+            state.profile.weightKg = document.getElementById('pWeight').value;
+            state.profile.heightCm = document.getElementById('pHeight').value;
+            saveState();
+            closeModal();
+            renderAll();
+        }
+
+        function resetAllData() {
+            state = JSON.parse(JSON.stringify(defaultState));
+            saveState();
+            closeModal();
+            renderAll();
+        }
+
+        function renderAll() {
+            applyTheme();
+            renderHeader();
+            renderDashboard();
+            renderJournal();
+            renderCharts();
+        }
+
+        window.onload = function () {
+            renderAll();
+        };
+    </script>
+</body>
+</html>
