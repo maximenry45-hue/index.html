@@ -68,9 +68,6 @@
             padding-bottom: calc(2rem + env(safe-area-inset-bottom));
         }
         .safe-modal-pb {
-            padding-bottom: 1.25rem;
-        }
-        .safe-modal-pb {
             padding-bottom: max(1.25rem, env(safe-area-inset-bottom));
         }
         .font-display { font-family: 'Quicksand', sans-serif; }
@@ -122,6 +119,10 @@
                 <button onclick="switchTab('charts')" id="nav-charts" class="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-xl text-slate-500 dark:text-slate-400 font-medium text-xs transition">
                     <span>📈</span>
                     <span>Courbes</span>
+                </button>
+                <button onclick="switchTab('appointments')" id="nav-appointments" class="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-xl text-slate-500 dark:text-slate-400 font-medium text-xs transition">
+                    <span>📅</span>
+                    <span>RDV</span>
                 </button>
             </nav>
         </header>
@@ -208,6 +209,15 @@
                         <p id="diapersTodayTotal" class="font-display font-bold text-xl mt-1">0</p>
                     </div>
                 </div>
+
+                <!-- Aperçu Prochain Rendez-vous -->
+                <div onclick="switchTab('appointments')" class="rounded-3xl bg-white dark:bg-night-900 p-4 border border-cream-200 dark:border-night-800 shadow-sm cursor-pointer active:scale-[0.99] transition space-y-1.5">
+                    <div class="flex items-center justify-between">
+                        <h2 class="font-display font-bold text-base">Prochain rendez-vous</h2>
+                        <span class="text-lg">📅</span>
+                    </div>
+                    <p id="nextAppointmentText" class="text-xs text-slate-500 dark:text-slate-400">Aucun rendez-vous à venir. Appuyez pour en ajouter un.</p>
+                </div>
             </section>
 
             <!-- VUE : JOURNAL -->
@@ -254,6 +264,17 @@
                     <div class="h-44"><canvas id="heightChart"></canvas></div>
                 </div>
             </section>
+
+            <!-- VUE : RENDEZ-VOUS -->
+            <section id="view-appointments" class="hidden space-y-3">
+                <div class="flex items-center justify-between">
+                    <h2 class="font-display font-bold text-lg">Rendez-vous</h2>
+                    <button onclick="openAppointmentModal()" class="px-3.5 py-2 rounded-2xl bg-sky-500 text-white font-semibold text-xs shadow-sm active:scale-95 transition">
+                        + Ajouter
+                    </button>
+                </div>
+                <div id="appointmentsList" class="space-y-2.5"></div>
+            </section>
         </main>
     </div>
 
@@ -278,7 +299,8 @@
             },
             theme: 'light',
             activeSleepStart: null,
-            entries: [] // { id, type: 'bottle'|'sleep'|'diaper', timestamp, ... }
+            entries: [], // { id, type: 'bottle'|'sleep'|'diaper', timestamp, ... }
+            appointments: [] // { id, title, date, time, location, note }
         };
 
         // Repères moyens OMS (0 à 12 mois)
@@ -304,7 +326,8 @@
                 return {
                     ...JSON.parse(JSON.stringify(defaultState)),
                     ...parsed,
-                    profile: { ...defaultState.profile, ...(parsed.profile || {}) }
+                    profile: { ...defaultState.profile, ...(parsed.profile || {}) },
+                    appointments: Array.isArray(parsed.appointments) ? parsed.appointments : []
                 };
             } catch {
                 return JSON.parse(JSON.stringify(defaultState));
@@ -512,27 +535,39 @@
                 sleepDesc.textContent = "Enregistrez une sieste ou une nuit pour estimer le prochain endormissement selon la fenêtre d'éveil de son âge.";
             }
 
-            updateSleepBanner();
-        }
-
-        function updateSleepBanner() {
-            const banner = document.getElementById('activeSleepBanner');
-            const btnLabel = document.getElementById('sleepBtnLabel');
-            if (state.activeSleepStart) {
-                banner.classList.remove('hidden');
-                btnLabel.textContent = 'Réveil';
-                if (!sleepInterval) {
-                    sleepInterval = setInterval(() => {
-                        document.getElementById('activeSleepTimer').textContent = formatTimerHMS(Date.now() - state.activeSleepStart);
-                    }, 1000);
+            // Prochain rendez-vous sur l'accueil
+            const nowTs = Date.now();
+            const upcoming = (state.appointments || [])
+                .map(a => ({ ...a, ts: new Date(`${a.date}T${a.time || '00:00'}:00`).getTime() }))
+                .filter(a => !isNaN(a.ts) && a.ts >= nowTs - 60 * 60000)
+                .sort((a, b) => a.ts - b.ts);
+            const nextApptEl = document.getElementById('nextAppointmentSummary');
+            if (nextApptEl) {
+                if (upcoming.length > 0) {
+                    const a = upcoming[0];
+                    const dLabel = new Date(a.ts).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' });
+                    nextApptEl.textContent = `${a.title} • ${dLabel}${a.time ? ' à ' + a.time : ''}`;
+                } else {
+                    nextApptEl.textContent = 'Aucun rendez-vous prévu';
                 }
-                document.getElementById('activeSleepTimer').textContent = formatTimerHMS(Date.now() - state.activeSleepStart);
-            } else {
-                banner.classList.add('hidden');
-                btnLabel.textContent = 'Sommeil';
-                if (sleepInterval) {
-                    clearInterval(sleepInterval);
-                    sleepInterval = null;
+            }
+
+            updateSleepBanner();
+
+            // Aperçu prochain rendez-vous
+            const nextApptTextEl = document.getElementById('nextAppointmentText');
+            if (nextApptTextEl) {
+                const now = Date.now();
+                const upcoming = (state.appointments || [])
+                    .map(a => ({ ...a, ts: new Date(`${a.date}T${a.time || '00:00'}:00`).getTime() }))
+                    .filter(a => !isNaN(a.ts) && a.ts >= now - 3600000)
+                    .sort((a, b) => a.ts - b.ts);
+                if (upcoming.length > 0) {
+                    const a = upcoming[0];
+                    const dStr = new Date(a.ts).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' });
+                    nextApptTextEl.textContent = `${a.title} • le ${dStr} à ${a.time}${a.location ? ' (' + a.location + ')' : ''}`;
+                } else {
+                    nextApptTextEl.textContent = 'Aucun rendez-vous à venir. Appuyez pour en ajouter un.';
                 }
             }
         }
@@ -569,6 +604,31 @@
             state.activeSleepStart = null;
             saveState();
             renderAll();
+        }
+
+        function updateSleepBanner() {
+            const banner = document.getElementById('activeSleepBanner');
+            const timerEl = document.getElementById('activeSleepTimer');
+            const btnLabel = document.getElementById('sleepBtnLabel');
+            if (!banner || !timerEl || !btnLabel) return;
+
+            if (sleepInterval) {
+                clearInterval(sleepInterval);
+                sleepInterval = null;
+            }
+
+            if (state.activeSleepStart) {
+                banner.classList.remove('hidden');
+                btnLabel.textContent = 'Réveil';
+                const updateTimer = () => {
+                    timerEl.textContent = formatTimerHMS(Date.now() - state.activeSleepStart);
+                };
+                updateTimer();
+                sleepInterval = setInterval(updateTimer, 1000);
+            } else {
+                banner.classList.add('hidden');
+                btnLabel.textContent = 'Sommeil';
+            }
         }
 
         // Journal
@@ -725,7 +785,7 @@
 
         // Navigation
         function switchTab(tab) {
-            ['dashboard', 'journal', 'charts'].forEach(t => {
+            ['dashboard', 'journal', 'charts', 'appointments'].forEach(t => {
                 document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab);
                 const nav = document.getElementById(`nav-${t}`);
                 if (t === tab) {
@@ -735,6 +795,99 @@
                 }
             });
             if (tab === 'charts') renderCharts();
+            if (tab === 'appointments') renderAppointments();
+        }
+
+        // Rendez-vous
+        function renderAppointments() {
+            const list = document.getElementById('appointmentsList');
+            if (!list) return;
+            const items = (state.appointments || [])
+                .map(a => ({ ...a, ts: new Date(`${a.date}T${a.time || '00:00'}:00`).getTime() }))
+                .sort((a, b) => a.ts - b.ts);
+
+            if (!items.length) {
+                list.innerHTML = `<div class="rounded-3xl bg-white dark:bg-night-900 p-6 text-center text-sm text-slate-400 border border-cream-200 dark:border-night-800">Aucun rendez-vous enregistré.<br><span class="text-xs">Appuyez sur "+ Ajouter" pour planifier pédiatre, vaccin, PMI…</span></div>`;
+                return;
+            }
+
+            const nowTs = Date.now();
+            list.innerHTML = items.map(a => {
+                const isPast = !isNaN(a.ts) && a.ts < nowTs - 60 * 60000;
+                const dLabel = !isNaN(a.ts)
+                    ? new Date(a.ts).toLocaleDateString('fr-FR', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' })
+                    : a.date;
+                return `
+                    <div class="rounded-3xl bg-white dark:bg-night-900 p-3.5 border border-cream-200 dark:border-night-800 shadow-sm flex items-center justify-between gap-3 ${isPast ? 'opacity-60' : ''}">
+                        <div class="flex items-start gap-3 min-w-0">
+                            <span class="text-2xl mt-0.5">${isPast ? '✅' : '📅'}</span>
+                            <div class="min-w-0">
+                                <p class="font-semibold text-sm truncate">${a.title}</p>
+                                <p class="text-xs text-slate-500 dark:text-slate-400">${dLabel}${a.time ? ' à ' + a.time : ''}</p>
+                                ${(a.location || a.note) ? `<p class="text-xs text-slate-400 dark:text-slate-500 mt-0.5 truncate">${[a.location, a.note].filter(Boolean).join(' • ')}</p>` : ''}
+                            </div>
+                        </div>
+                        <button onclick="deleteAppointment('${a.id}')" class="p-2 text-slate-300 hover:text-rose-500 transition shrink-0" title="Supprimer">✕</button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function openAppointmentModal() {
+            const todayStr = new Date().toISOString().split('T')[0];
+            openModal(`
+                <h3 class="font-display font-bold text-lg mb-4">📅 Nouveau rendez-vous</h3>
+                <form onsubmit="submitAppointment(event)" class="space-y-3.5">
+                    <div>
+                        <label class="text-xs font-semibold text-slate-500">Motif / Titre</label>
+                        <input id="aTitle" type="text" required placeholder="Ex: Pédiatre, Vaccin 2 mois" class="w-full mt-1 p-3 rounded-2xl bg-white dark:bg-night-800 border border-cream-200 dark:border-night-800 outline-none">
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="text-xs font-semibold text-slate-500">Date</label>
+                            <input id="aDate" type="date" required value="${todayStr}" class="w-full mt-1 p-3 rounded-2xl bg-white dark:bg-night-800 border border-cream-200 dark:border-night-800 outline-none">
+                        </div>
+                        <div>
+                            <label class="text-xs font-semibold text-slate-500">Heure</label>
+                            <input id="aTime" type="time" value="09:00" class="w-full mt-1 p-3 rounded-2xl bg-white dark:bg-night-800 border border-cream-200 dark:border-night-800 outline-none">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="text-xs font-semibold text-slate-500">Médecin / Lieu (optionnel)</label>
+                        <input id="aLocation" type="text" placeholder="Ex: Dr Martin, Cabinet médical" class="w-full mt-1 p-3 rounded-2xl bg-white dark:bg-night-800 border border-cream-200 dark:border-night-800 outline-none">
+                    </div>
+                    <div>
+                        <label class="text-xs font-semibold text-slate-500">Note (optionnel)</label>
+                        <input id="aNote" type="text" placeholder="Ex: Penser au carnet de santé" class="w-full mt-1 p-3 rounded-2xl bg-white dark:bg-night-800 border border-cream-200 dark:border-night-800 outline-none">
+                    </div>
+                    <div class="flex gap-2 pt-1">
+                        <button type="button" onclick="closeModal()" class="flex-1 py-3 rounded-2xl bg-cream-200 dark:bg-night-800 font-semibold text-sm">Annuler</button>
+                        <button type="submit" class="flex-1 py-3 rounded-2xl bg-rose-500 text-white font-bold text-sm">Enregistrer</button>
+                    </div>
+                </form>
+            `);
+        }
+
+        function submitAppointment(e) {
+            e.preventDefault();
+            if (!Array.isArray(state.appointments)) state.appointments = [];
+            state.appointments.push({
+                id: Date.now().toString(),
+                title: document.getElementById('aTitle').value.trim(),
+                date: document.getElementById('aDate').value,
+                time: document.getElementById('aTime').value,
+                location: document.getElementById('aLocation').value.trim(),
+                note: document.getElementById('aNote').value.trim()
+            });
+            saveState();
+            closeModal();
+            renderAll();
+        }
+
+        function deleteAppointment(id) {
+            state.appointments = (state.appointments || []).filter(a => a.id !== id);
+            saveState();
+            renderAll();
         }
 
         // Modales
@@ -755,6 +908,11 @@
                 <form onsubmit="submitBottle(event)" class="space-y-4">
                     <div>
                         <label class="text-xs font-semibold text-slate-500">Quantité (ml)</label>
+                        <div class="flex flex-wrap gap-1.5 mt-1.5 mb-2">
+                            ${[30, 60, 90, 120, 150, 180, 210].map(ml => `
+                                <button type="button" onclick="document.getElementById('bMl').value=${ml}" class="px-3 py-1.5 rounded-xl bg-amber-100 dark:bg-amber-900/40 text-amber-900 dark:text-amber-200 font-semibold text-xs active:scale-95 transition">${ml} ml</button>
+                            `).join('')}
+                        </div>
                         <input id="bMl" type="number" inputmode="numeric" required placeholder="120" class="w-full mt-1 p-3 rounded-2xl bg-white dark:bg-night-800 border border-cream-200 dark:border-night-800 outline-none">
                     </div>
                     <div>
@@ -799,14 +957,15 @@
                                 <input id="sStart" type="time" required value="${getTimeInput(oneHourAgo)}" class="w-full mt-1 p-3 rounded-2xl bg-white dark:bg-night-800 border border-cream-200 dark:border-night-800 outline-none">
                             </div>
                             <div>
-                                <label class="text-xs font-semibold text-slate-500">Fin</label>
-                                <input id="sEnd" type="time" required value="${getTimeInput(now)}" class="w-full mt-1 p-3 rounded-2xl bg-white dark:bg-night-800 border border-cream-200 dark:border-night-800 outline-none">
+                                <label class="text-xs font-semibold text-slate-500">Fin <span class="font-normal text-slate-400">(optionnel)</span></label>
+                                <input id="sEnd" type="time" class="w-full mt-1 p-3 rounded-2xl bg-white dark:bg-night-800 border border-cream-200 dark:border-night-800 outline-none">
                             </div>
                         </div>
+                        <p class="text-[11px] text-slate-400">Laissez <b>Fin</b> vide pour démarrer le chronomètre à partir de l'heure de début.</p>
                         <input id="sNote" type="text" placeholder="Note (ex: Sieste matin)" class="w-full p-3 rounded-2xl bg-white dark:bg-night-800 border border-cream-200 dark:border-night-800 outline-none">
                         <div class="flex gap-2">
                             <button type="button" onclick="closeModal()" class="flex-1 py-3 rounded-2xl bg-cream-200 dark:bg-night-800 font-semibold text-sm">Annuler</button>
-                            <button type="submit" class="flex-1 py-3 rounded-2xl bg-indigo-500 text-white font-bold text-sm">Ajouter</button>
+                            <button type="submit" class="flex-1 py-3 rounded-2xl bg-indigo-500 text-white font-bold text-sm">Valider</button>
                         </div>
                     </form>
                 </div>
@@ -816,7 +975,21 @@
         function submitManualSleep(e) {
             e.preventDefault();
             let startTs = buildTimestampFromTimeInput(document.getElementById('sStart').value);
-            const endTs = buildTimestampFromTimeInput(document.getElementById('sEnd').value);
+            const endVal = document.getElementById('sEnd').value;
+
+            // Si aucune heure de fin n'est saisie : on lance le chronomètre depuis l'heure de début
+            if (!endVal) {
+                if (startTs > Date.now()) {
+                    startTs -= 24 * 60 * 60000;
+                }
+                state.activeSleepStart = startTs;
+                saveState();
+                closeModal();
+                renderAll();
+                return;
+            }
+
+            const endTs = buildTimestampFromTimeInput(endVal);
             if (endTs <= startTs) {
                 // Créneau à cheval sur minuit (ex: 22h30 -> 06h00)
                 startTs -= 24 * 60 * 60000;
@@ -967,20 +1140,145 @@
                         <button type="button" onclick="closeModal()" class="flex-1 py-3 rounded-2xl bg-cream-200 dark:bg-night-800 font-semibold text-sm">Fermer</button>
                         <button type="submit" class="flex-1 py-3 rounded-2xl bg-slate-900 dark:bg-amber-400 text-white dark:text-amber-950 font-bold text-sm">Enregistrer le profil</button>
                     </div>
-                    <button type="button" onclick="resetAllData()" class="w-full py-2 text-xs text-rose-500 font-semibold mt-2">Tout réinitialiser</button>
+                    <div class="pt-3 mt-2 border-t border-cream-200 dark:border-night-800 space-y-2">
+                        <p class="text-[11px] font-semibold text-slate-400 uppercase text-center">Synchronisation en direct</p>
+                        <div class="flex gap-2 items-center">
+                            <input id="pFamilyCode" type="text" value="${getFamilyCode()}" placeholder="Code famille (ex: NUAGE-2026)" class="flex-1 p-2.5 rounded-2xl bg-white dark:bg-night-800 border border-cream-200 dark:border-night-700 text-xs font-semibold uppercase tracking-wide outline-none">
+                            <button type="button" onclick="applyFamilyCode()" class="px-3.5 py-2.5 rounded-2xl bg-indigo-500 text-white font-bold text-xs active:scale-95 transition">Connecter</button>
+                        </div>
+                        <p id="syncStatusText" class="text-[11px] text-center text-slate-400">${getSyncStatusLabel()}</p>
+                    </div>
+                    <div class="pt-3 mt-2 border-t border-cream-200 dark:border-night-800 space-y-2">
+                        <p class="text-[11px] font-semibold text-slate-400 uppercase text-center">Sauvegarde & transfert</p>
+                        <div class="flex gap-2">
+                            <button type="button" onclick="exportData()" class="flex-1 py-2.5 rounded-2xl bg-white dark:bg-night-800 border border-cream-200 dark:border-night-700 font-semibold text-xs">📤 Exporter</button>
+                            <label class="flex-1 py-2.5 rounded-2xl bg-white dark:bg-night-800 border border-cream-200 dark:border-night-700 font-semibold text-xs text-center cursor-pointer">
+                                📥 Importer
+                                <input type="file" accept=".json,application/json" onchange="importData(event)" class="hidden">
+                            </label>
+                        </div>
+                    </div>
+                    <button type="button" onclick="resetAllData()" class="w-full py-2 text-xs text-rose-500 font-semibold mt-1">Tout réinitialiser</button>
                 </form>
             `);
         }
 
-        function saveProfile(e) {
+        function exportData() {
+            const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `petit-nuage-${new Date().toISOString().slice(0, 10)}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function importData(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    if (parsed && typeof parsed === 'object') {
+                        state = {
+                            ...JSON.parse(JSON.stringify(defaultState)),
+                            ...parsed,
+                            profile: { ...defaultState.profile, ...(parsed.profile || {}) },
+                            appointments: Array.isArray(parsed.appointments) ? parsed.appointments : []
+                        };
+                        saveState();
+                        closeModal();
+                        renderAll();
+                    }
+                } catch {
+                    console.warn('Fichier JSON invalide');
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        // Rendez-vous
+        function renderAppointments() {
+            const list = document.getElementById('appointmentsList');
+            if (!list) return;
+            const now = Date.now();
+            const items = (state.appointments || [])
+                .map(a => ({ ...a, ts: new Date(`${a.date}T${a.time || '00:00'}:00`).getTime() }))
+                .sort((a, b) => a.ts - b.ts);
+
+            if (!items.length) {
+                list.innerHTML = `<div class="rounded-3xl bg-white dark:bg-night-900 p-6 text-center text-sm text-slate-400 border border-cream-200 dark:border-night-800">Aucun rendez-vous enregistré.</div>`;
+                return;
+            }
+
+            list.innerHTML = items.map(a => {
+                const isPast = !isNaN(a.ts) && a.ts < now - 3600000;
+                const dStr = a.date ? new Date(`${a.date}T00:00:00`).toLocaleDateString('fr-FR', { weekday: 'short', day: '2-digit', month: 'short' }) : '';
+                return `
+                    <div class="rounded-3xl bg-white dark:bg-night-900 p-3.5 border border-cream-200 dark:border-night-800 shadow-sm flex items-center justify-between gap-3 ${isPast ? 'opacity-60' : ''}">
+                        <div class="flex items-start gap-3 flex-1">
+                            <span class="text-2xl mt-0.5">${isPast ? '✅' : '📅'}</span>
+                            <div>
+                                <p class="font-semibold text-sm">${a.title}</p>
+                                <p class="text-xs text-slate-500 dark:text-slate-400">${dStr}${a.time ? ' à ' + a.time : ''}${a.location ? ' • ' + a.location : ''}</p>
+                                ${a.note ? `<p class="text-xs text-slate-400 mt-0.5">${a.note}</p>` : ''}
+                            </div>
+                        </div>
+                        <button onclick="deleteAppointment('${a.id}')" class="p-2 text-slate-300 hover:text-rose-500 transition" title="Supprimer">✕</button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function openAppointmentModal() {
+            const today = new Date().toISOString().slice(0, 10);
+            openModal(`
+                <h3 class="font-display font-bold text-lg mb-4">📅 Ajouter un rendez-vous</h3>
+                <form onsubmit="submitAppointment(event)" class="space-y-3">
+                    <div>
+                        <label class="text-xs font-semibold text-slate-500">Motif / Titre</label>
+                        <input id="aTitle" type="text" required placeholder="Ex: Pédiatre (vaccin 2 mois)" class="w-full mt-1 p-3 rounded-2xl bg-white dark:bg-night-800 border border-cream-200 dark:border-night-800 outline-none">
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="text-xs font-semibold text-slate-500">Date</label>
+                            <input id="aDate" type="date" required value="${today}" class="w-full mt-1 p-3 rounded-2xl bg-white dark:bg-night-800 border border-cream-200 dark:border-night-800 outline-none">
+                        </div>
+                        <div>
+                            <label class="text-xs font-semibold text-slate-500">Heure</label>
+                            <input id="aTime" type="time" required value="10:00" class="w-full mt-1 p-3 rounded-2xl bg-white dark:bg-night-800 border border-cream-200 dark:border-night-800 outline-none">
+                        </div>
+                    </div>
+                    <input id="aLocation" type="text" placeholder="Médecin / Lieu (optionnel)" class="w-full p-3 rounded-2xl bg-white dark:bg-night-800 border border-cream-200 dark:border-night-800 outline-none">
+                    <input id="aNote" type="text" placeholder="Note (ex: Carnet de santé)" class="w-full p-3 rounded-2xl bg-white dark:bg-night-800 border border-cream-200 dark:border-night-800 outline-none">
+                    <div class="flex gap-2 pt-1">
+                        <button type="button" onclick="closeModal()" class="flex-1 py-3 rounded-2xl bg-cream-200 dark:bg-night-800 font-semibold text-sm">Annuler</button>
+                        <button type="submit" class="flex-1 py-3 rounded-2xl bg-sky-500 text-white font-bold text-sm">Enregistrer</button>
+                    </div>
+                </form>
+            `);
+        }
+
+        function submitAppointment(e) {
             e.preventDefault();
-            state.profile.name = document.getElementById('pName').value.trim();
-            state.profile.sex = document.getElementById('pSex').value;
-            state.profile.birthDate = document.getElementById('pBirth').value;
-            state.profile.weightKg = document.getElementById('pWeight').value;
-            state.profile.heightCm = document.getElementById('pHeight').value;
+            if (!Array.isArray(state.appointments)) state.appointments = [];
+            state.appointments.push({
+                id: Date.now().toString(),
+                title: document.getElementById('aTitle').value.trim(),
+                date: document.getElementById('aDate').value,
+                time: document.getElementById('aTime').value,
+                location: document.getElementById('aLocation').value.trim(),
+                note: document.getElementById('aNote').value.trim()
+            });
             saveState();
             closeModal();
+            renderAll();
+        }
+
+        function deleteAppointment(id) {
+            state.appointments = (state.appointments || []).filter(a => a.id !== id);
+            saveState();
             renderAll();
         }
 
@@ -997,10 +1295,129 @@
             renderDashboard();
             renderJournal();
             renderCharts();
+            renderAppointments();
         }
 
         window.onload = function () {
             renderAll();
+            if (window.initCloudSync) window.initCloudSync();
+        };
+    </script>
+
+    <!-- Synchronisation temps réel (Cloud Firestore) -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyCBA6SQ8bb9Td9u3Msf6f9g7m1ikag4YZ0",
+            authDomain: "petit-nuage-9941d.firebaseapp.com",
+            projectId: "petit-nuage-9941d",
+            storageBucket: "petit-nuage-9941d.firebasestorage.app",
+            messagingSenderId: "839068083865",
+            appId: "1:839068083865:web:8e8076e4685d64a9a37a08"
+        };
+
+        const FAMILY_CODE_KEY = 'petit_nuage_family_code';
+        const fbApp = initializeApp(firebaseConfig);
+        const db = getFirestore(fbApp);
+
+        let unsubscribeSync = null;
+        let isApplyingRemote = false;
+        let syncConnected = false;
+
+        window.getFamilyCode = () => localStorage.getItem(FAMILY_CODE_KEY) || '';
+        window.getSyncStatusLabel = () => {
+            const code = window.getFamilyCode();
+            if (!code) return 'Non connecté — entrez un code commun avec votre partenaire';
+            return syncConnected ? `🟢 Synchronisé en direct (${code})` : `🟡 Connexion à ${code}…`;
+        };
+
+        function updateSyncStatusUI() {
+            const el = document.getElementById('syncStatusText');
+            if (el) el.textContent = window.getSyncStatusLabel();
+        }
+
+        function pushToCloud() {
+            const code = window.getFamilyCode();
+            if (!code || isApplyingRemote) return;
+            const docRef = doc(db, 'families', code);
+            setDoc(docRef, {
+                stateJson: JSON.stringify(state),
+                updatedAt: Date.now()
+            }).catch((err) => console.warn('Erreur sync cloud:', err));
+        }
+
+        function startSyncListener(code) {
+            if (unsubscribeSync) {
+                unsubscribeSync();
+                unsubscribeSync = null;
+            }
+            if (!code) {
+                syncConnected = false;
+                updateSyncStatusUI();
+                return;
+            }
+
+            const docRef = doc(db, 'families', code);
+            unsubscribeSync = onSnapshot(docRef, (snap) => {
+                syncConnected = true;
+                updateSyncStatusUI();
+                if (snap.exists()) {
+                    const data = snap.data();
+                    if (data && data.stateJson) {
+                        try {
+                            const remoteState = JSON.parse(data.stateJson);
+                            isApplyingRemote = true;
+                            state = {
+                                ...JSON.parse(JSON.stringify(defaultState)),
+                                ...remoteState,
+                                profile: { ...defaultState.profile, ...(remoteState.profile || {}) },
+                                appointments: Array.isArray(remoteState.appointments) ? remoteState.appointments : []
+                            };
+                            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+                            renderAll();
+                        } catch (e) {
+                            console.warn('Erreur lecture cloud:', e);
+                        } finally {
+                            isApplyingRemote = false;
+                        }
+                    }
+                } else {
+                    // Première connexion avec ce code : on envoie les données locales actuelles
+                    pushToCloud();
+                }
+            }, (err) => {
+                syncConnected = false;
+                console.warn('Erreur écoute cloud:', err);
+                const el = document.getElementById('syncStatusText');
+                if (el) el.textContent = '🔴 Erreur de connexion (vérifiez les règles Firestore)';
+            });
+        }
+
+        // On branche saveState() pour envoyer chaque modification vers le cloud
+        const originalSaveState = window.saveState;
+        window.saveState = function () {
+            originalSaveState();
+            pushToCloud();
+        };
+
+        window.applyFamilyCode = function () {
+            const input = document.getElementById('pFamilyCode');
+            const code = (input ? input.value : '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+            if (!code) {
+                localStorage.removeItem(FAMILY_CODE_KEY);
+                startSyncListener('');
+                return;
+            }
+            localStorage.setItem(FAMILY_CODE_KEY, code);
+            if (input) input.value = code;
+            startSyncListener(code);
+        };
+
+        window.initCloudSync = function () {
+            const code = window.getFamilyCode();
+            if (code) startSyncListener(code);
         };
     </script>
 </body>
