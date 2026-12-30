@@ -213,8 +213,8 @@
         </section>
     </main>
 
-    <div id="modalBackdrop" onclick="closeModalOnBackdrop(event)" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
-        <div id="modalCard" class="w-full max-w-md bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-3xl p-5 safe-modal-pb shadow-2xl max-h-[90vh] overflow-y-auto"></div>
+    <div id="modalBackdrop" onclick="closeModalOnBackdrop(event)" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4 pb-24 sm:pb-6">
+        <div id="modalCard" class="w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl p-5 safe-modal-pb shadow-2xl max-h-[82vh] overflow-y-auto"></div>
     </div>
 
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -424,17 +424,29 @@
             undoTimer = setTimeout(() => {
                 toast.classList.add('hidden');
                 lastAddedLogId = null;
-            }, 6000);
+            }, 5000);
         }
 
         function undoLastLog() {
             if (!lastAddedLogId) return;
-            state.logs = state.logs.filter(l => l.id !== lastAddedLogId);
+            state.logs = (state.logs || []).filter(l => l.id !== lastAddedLogId);
             lastAddedLogId = null;
-            if (undoTimer) clearTimeout(undoTimer);
-            document.getElementById('undoToast').classList.add('hidden');
+            if (undoTimer) { clearTimeout(undoTimer); undoTimer = null; }
+            const toast = document.getElementById('undoToast');
+            if (toast) toast.classList.add('hidden');
             saveState();
             renderAll();
+        }
+
+        function sanitizePhotoUrl(url) {
+            const trimmed = (url || '').trim();
+            if (!trimmed) return '';
+            try {
+                const parsed = new URL(trimmed);
+                return (parsed.protocol === 'https:' || parsed.protocol === 'http:') ? parsed.href : '';
+            } catch {
+                return '';
+            }
         }
 
         function renderHeader() {
@@ -442,9 +454,15 @@
             document.getElementById('headerName').textContent = babyName;
             const avatar = document.getElementById('headerAvatar');
             const fallbackEmoji = state.profile.sex === 'boy' ? '👦' : '👶';
+            const safePhotoUrl = sanitizePhotoUrl(state.profile.photoUrl);
             if (avatar) {
-                if (state.profile.photoUrl) {
-                    avatar.innerHTML = `<img src="${state.profile.photoUrl}" alt="${babyName}" class="w-full h-full object-cover rounded-full" onerror="this.parentElement.textContent='${fallbackEmoji}'" />`;
+                if (safePhotoUrl) {
+                    const img = document.createElement('img');
+                    img.src = safePhotoUrl;
+                    img.alt = babyName;
+                    img.className = 'w-full h-full object-cover rounded-full';
+                    img.onerror = () => { avatar.textContent = fallbackEmoji; };
+                    avatar.replaceChildren(img);
                 } else {
                     avatar.textContent = fallbackEmoji;
                 }
@@ -600,7 +618,9 @@
 
             container.innerHTML = [...groups.entries()].map(([dayKey, list]) => {
                 const dayMilk = list.filter(x => x.type === 'bottle').reduce((s, x) => s + (Number(x.amount) || 0), 0);
-                const daySleepMin = list.filter(x => x.type === 'sleep' && x.endTs).reduce((s, x) => s + Math.round((x.endTs - x.ts) / 60000), 0);
+                const daySleepMin = list
+                    .filter(x => x.type === 'sleep' && x.endTs && x.endTs > x.ts)
+                    .reduce((s, x) => s + Math.round((x.endTs - x.ts) / 60000), 0);
                 const dayDiapers = list.filter(x => x.type === 'diaper').length;
 
                 const rows = list.map(l => {
@@ -1091,7 +1111,16 @@
             reader.onload = () => {
                 try {
                     const parsed = JSON.parse(reader.result);
-                    state = { ...defaultState(), ...parsed };
+                    const base = defaultState();
+                    state = {
+                        ...base,
+                        ...parsed,
+                        profile: { ...base.profile, ...(parsed.profile || {}) },
+                        growthHistory: Array.isArray(parsed.growthHistory) ? parsed.growthHistory : [],
+                        logs: Array.isArray(parsed.logs) ? parsed.logs : [],
+                        appointments: Array.isArray(parsed.appointments) ? parsed.appointments : []
+                    };
+                    confirmResetPending = false;
                     saveState(true);
                     initFirebaseSync();
                     applyTheme();
