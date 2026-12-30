@@ -65,7 +65,10 @@
             padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
         }
         .safe-body-pb {
-            padding-bottom: calc(6rem + env(safe-area-inset-bottom));
+            padding-bottom: calc(2rem + env(safe-area-inset-bottom));
+        }
+        .safe-modal-pb {
+            padding-bottom: 1.25rem;
         }
         .safe-modal-pb {
             padding-bottom: max(1.25rem, env(safe-area-inset-bottom));
@@ -84,7 +87,7 @@
     <div class="max-w-lg mx-auto min-h-screen flex flex-col relative w-full overflow-x-hidden">
 
         <!-- EN-TÊTE -->
-        <header class="sticky top-0 z-30 bg-cream-50/90 dark:bg-night-950/90 backdrop-blur-md px-4 safe-top pb-3 border-b border-cream-200/70 dark:border-night-800/80">
+        <header class="sticky top-0 z-30 bg-cream-50/90 dark:bg-night-950/90 backdrop-blur-md px-4 safe-top pb-2.5 border-b border-cream-200/70 dark:border-night-800/80 space-y-2.5">
             <div class="flex items-center justify-between gap-2">
                 <button onclick="openSettingsModal()" class="flex items-center gap-3 text-left active:scale-95 transition">
                     <div id="headerAvatar" class="w-11 h-11 rounded-2xl bg-amber-100 dark:bg-amber-900/40 flex items-center justify-center text-2xl shadow-sm border border-amber-200/60 dark:border-amber-700/40">
@@ -105,6 +108,22 @@
                     </button>
                 </div>
             </div>
+
+            <!-- NAVIGATION DÉPLACÉE EN HAUT (pour libérer le bas de l'écran) -->
+            <nav class="flex items-center justify-between gap-1.5 bg-cream-100/90 dark:bg-night-900/90 p-1 rounded-2xl border border-cream-200/70 dark:border-night-800">
+                <button onclick="switchTab('dashboard')" id="nav-dashboard" class="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-xl bg-white dark:bg-night-800 text-amber-600 dark:text-amber-400 font-semibold text-xs shadow-sm transition">
+                    <span>🏠</span>
+                    <span>Accueil</span>
+                </button>
+                <button onclick="switchTab('journal')" id="nav-journal" class="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-xl text-slate-500 dark:text-slate-400 font-medium text-xs transition">
+                    <span>📖</span>
+                    <span>Journal</span>
+                </button>
+                <button onclick="switchTab('charts')" id="nav-charts" class="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-xl text-slate-500 dark:text-slate-400 font-medium text-xs transition">
+                    <span>📈</span>
+                    <span>Courbes</span>
+                </button>
+            </nav>
         </header>
 
         <!-- CONTENU PRINCIPAL -->
@@ -236,29 +255,11 @@
                 </div>
             </section>
         </main>
-
-        <!-- BARRE DE NAVIGATION INFÉRIEURE -->
-        <nav class="fixed bottom-0 left-0 right-0 z-30 bg-white/90 dark:bg-night-900/90 backdrop-blur-lg border-t border-cream-200 dark:border-night-800 safe-bottom">
-            <div class="max-w-lg mx-auto flex items-center justify-around py-2 px-4">
-                <button onclick="switchTab('dashboard')" id="nav-dashboard" class="flex flex-col items-center gap-0.5 text-amber-600 dark:text-amber-400 font-semibold px-4 py-1">
-                    <span class="text-xl">🏠</span>
-                    <span class="text-[11px]">Accueil</span>
-                </button>
-                <button onclick="switchTab('journal')" id="nav-journal" class="flex flex-col items-center gap-0.5 text-slate-400 px-4 py-1">
-                    <span class="text-xl">📖</span>
-                    <span class="text-[11px]">Journal</span>
-                </button>
-                <button onclick="switchTab('charts')" id="nav-charts" class="flex flex-col items-center gap-0.5 text-slate-400 px-4 py-1">
-                    <span class="text-xl">📈</span>
-                    <span class="text-[11px]">Courbes</span>
-                </button>
-            </div>
-        </nav>
     </div>
 
-    <!-- SYSTÈME DE MODALES -->
-    <div id="modalBackdrop" class="fixed inset-0 z-50 bg-slate-900/40 dark:bg-black/65 backdrop-blur-sm hidden flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="closeModalOnBackdrop(event)">
-        <div id="modalContent" class="w-full max-w-lg bg-cream-50 dark:bg-night-900 rounded-t-[2rem] sm:rounded-[2rem] border-t sm:border border-cream-200 dark:border-night-800 shadow-2xl max-h-[90vh] overflow-y-auto p-5 safe-modal-pb animate-slide-up">
+    <!-- SYSTÈME DE MODALES CENTRÉES -->
+    <div id="modalBackdrop" class="fixed inset-0 z-50 bg-slate-900/40 dark:bg-black/65 backdrop-blur-sm hidden flex items-center justify-center p-4" onclick="closeModalOnBackdrop(event)">
+        <div id="modalContent" class="w-full max-w-lg bg-cream-50 dark:bg-night-900 rounded-[2rem] border border-cream-200 dark:border-night-800 shadow-2xl max-h-[85vh] overflow-y-auto p-5 safe-modal-pb animate-slide-up">
         </div>
     </div>
 
@@ -728,9 +729,9 @@
                 document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab);
                 const nav = document.getElementById(`nav-${t}`);
                 if (t === tab) {
-                    nav.className = 'flex flex-col items-center gap-0.5 text-amber-600 dark:text-amber-400 font-semibold px-4 py-1';
+                    nav.className = 'flex-1 flex items-center justify-center gap-1.5 py-2 rounded-xl bg-white dark:bg-night-800 text-amber-600 dark:text-amber-400 font-semibold text-xs shadow-sm transition';
                 } else {
-                    nav.className = 'flex flex-col items-center gap-0.5 text-slate-400 px-4 py-1';
+                    nav.className = 'flex-1 flex items-center justify-center gap-1.5 py-2 rounded-xl text-slate-500 dark:text-slate-400 font-medium text-xs transition';
                 }
             });
             if (tab === 'charts') renderCharts();
