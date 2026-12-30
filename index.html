@@ -686,6 +686,32 @@
             } else {
                 banner.classList.add('hidden');
                 btnLabel.textContent = 'Sommeil';
+                if (btnEmoji) btnEmoji.textContent = '😴';
+            }
+        }
+
+        function handleSleepAction() {
+            if (state.sleepStart) wakeUpBaby();
+            else openSleepModal();
+        }
+
+        function wakeUpBaby() {
+            if (!state.sleepStart) return;
+            const id = 'log_' + Date.now();
+            state.logs.push({
+                id,
+                type: 'sleep',
+                ts: state.sleepStart,
+                endTs: Date.now(),
+                note: '',
+                updatedAt: Date.now()
+            });
+            state.sleepStart = null;
+            saveState();
+            renderAll();
+            showUndoToast('Sommeil terminé', id);
+        }
+
         function getWakeWindowRange(ageMonths) {
             if (ageMonths === null || isNaN(ageMonths)) return { min: 75, max: 105, label: 'Repère moyen' };
             if (ageMonths < 1) return { min: 45, max: 60, label: '0–1 mois' };
