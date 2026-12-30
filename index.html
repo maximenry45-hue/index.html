@@ -1068,11 +1068,30 @@
             if (!el) return;
             const sorted = [...(state.growthHistory || [])].sort((a, b) => b.date.localeCompare(a.date));
             el.innerHTML = sorted.length ? sorted.map(g => `
-                <div class="rounded-2xl bg-[#FAF8F4] dark:bg-slate-800/70 px-3 py-2 flex items-center justify-between text-xs">
+                <div class="rounded-2xl bg-[#FAF8F4] dark:bg-slate-800/70 px-3 py-2 flex items-center justify-between gap-2 text-xs">
                     <span class="font-semibold">${g.date}</span>
-                    <span class="font-bold text-sky-600 dark:text-sky-400">${g.weightKg ? g.weightKg + ' kg' : ''}${g.weightKg && g.heightCm ? ' • ' : ''}${g.heightCm ? g.heightCm + ' cm' : ''}</span>
+                    <div class="flex items-center gap-2.5">
+                        <span class="font-bold text-sky-600 dark:text-sky-400">${g.weightKg ? g.weightKg + ' kg' : ''}${g.weightKg && g.heightCm ? ' • ' : ''}${g.heightCm ? g.heightCm + ' cm' : ''}</span>
+                        <button type="button" onclick="deleteGrowthEntry('${g.id}')" class="text-slate-400 hover:text-rose-500 font-bold px-1" aria-label="Supprimer la mesure">✕</button>
+                    </div>
                 </div>
             `).join('') : '<p class="text-xs text-slate-400">Aucune mesure enregistrée.</p>';
+        }
+
+        function deleteGrowthEntry(id) {
+            state.growthHistory = (state.growthHistory || []).filter(g => g.id !== id);
+            const sorted = [...state.growthHistory].sort((a, b) => a.date.localeCompare(b.date) || ((a.updatedAt || 0) - (b.updatedAt || 0)));
+            const last = sorted[sorted.length - 1];
+            if (last) {
+                if (typeof last.weightKg === 'number' && !isNaN(last.weightKg)) state.profile.weightKg = String(last.weightKg);
+                if (typeof last.heightCm === 'number' && !isNaN(last.heightCm)) state.profile.heightCm = String(last.heightCm);
+            }
+            saveState();
+            renderHeader();
+            renderStats();
+            renderGrowthReminder();
+            renderCharts();
+            renderGrowthHistory();
         }
 
         function setSummaryPeriod(days) {
