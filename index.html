@@ -167,7 +167,7 @@
                 <div>
                     <h3 class="font-display font-bold text-lg text-slate-900 dark:text-white">Prédiction sommeil</h3>
                     <p id="sleepPredText" class="font-bold text-indigo-600 dark:text-indigo-400 mt-1">Fenêtre d'éveil estimée</p>
-                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Basée sur les dernières siestes enregistrées.</p>
+                    <p id="sleepPredSub" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Basée sur les dernières siestes enregistrées.</p>
                 </div>
                 <span class="text-2xl text-amber-400">🌙</span>
             </div>
@@ -686,25 +686,25 @@
             } else {
                 banner.classList.add('hidden');
                 btnLabel.textContent = 'Sommeil';
-                if (btnEmoji) btnEmoji.textContent = '😴';
-            }
+        function getWakeWindowRange(ageMonths) {
+            if (ageMonths === null || isNaN(ageMonths)) return { min: 75, max: 105, label: 'Repère moyen' };
+            if (ageMonths < 1) return { min: 45, max: 60, label: '0–1 mois' };
+            if (ageMonths < 2) return { min: 60, max: 75, label: '1–2 mois' };
+            if (ageMonths < 3) return { min: 75, max: 90, label: '2–3 mois' };
+            if (ageMonths < 4) return { min: 75, max: 105, label: '3–4 mois' };
+            if (ageMonths < 6) return { min: 105, max: 150, label: '4–6 mois' };
+            if (ageMonths < 8) return { min: 135, max: 180, label: '6–8 mois' };
+            if (ageMonths < 10) return { min: 150, max: 210, label: '8–10 mois' };
+            if (ageMonths < 12) return { min: 180, max: 240, label: '10–12 mois' };
+            if (ageMonths < 18) return { min: 240, max: 360, label: '12–18 mois' };
+            return { min: 270, max: 360, label: '18 mois+' };
         }
 
-        function handleSleepAction() {
-            if (state.sleepStart) wakeUpBaby();
-            else openSleepModal();
-        }
-
-        function wakeUpBaby() {
-            if (!state.sleepStart) return;
-            const start = state.sleepStart;
-            const end = Date.now();
-            state.sleepStart = null;
-            const id = 'log_' + Date.now();
-            state.logs.push({ id, type: 'sleep', ts: start, endTs: end, note: 'Sieste / Sommeil', updatedAt: Date.now() });
-            saveState();
-            renderAll();
-            showUndoToast('Sommeil enregistré', id);
+        function formatWakeMinutes(mins) {
+            if (mins < 60) return `${mins} min`;
+            const h = Math.floor(mins / 60);
+            const m = mins % 60;
+            return m > 0 ? `${h}h${String(m).padStart(2, '0')}` : `${h}h`;
         }
 
         function renderStats() {
@@ -745,15 +745,23 @@
             }
 
             const sleepPredEl = document.getElementById('sleepPredText');
+            const sleepPredSubEl = document.getElementById('sleepPredSub');
+            const ageM = getAgeMonths();
+            const ww = getWakeWindowRange(ageM);
             if (state.sleepStart) {
                 sleepPredEl.textContent = 'Bébé dort actuellement';
+                if (sleepPredSubEl) sleepPredSubEl.textContent = `Fenêtre conseillée (${ww.label}) : ${formatWakeMinutes(ww.min)} à ${formatWakeMinutes(ww.max)}.`;
             } else {
                 const sleeps = [...(state.logs || [])].filter(l => l.type === 'sleep' && l.endTs).sort((a, b) => b.endTs - a.endTs);
                 if (sleeps.length) {
-                    const estTs = sleeps[0].endTs + 90 * 60 * 1000;
-                    sleepPredEl.textContent = `Prochaine sieste vers ${formatHM(estTs)}`;
+                    const lastEnd = sleeps[0].endTs;
+                    const minTs = lastEnd + ww.min * 60 * 1000;
+                    const maxTs = lastEnd + ww.max * 60 * 1000;
+                    sleepPredEl.textContent = `Sieste entre ${formatHM(minTs)} et ${formatHM(maxTs)}`;
+                    if (sleepPredSubEl) sleepPredSubEl.textContent = `Fenêtre ${ww.label} (${formatWakeMinutes(ww.min)}–${formatWakeMinutes(ww.max)}) • observez les signes de fatigue.`;
                 } else {
-                    sleepPredEl.textContent = "Fenêtre d'éveil estimée";
+                    sleepPredEl.textContent = `Éveil : ${formatWakeMinutes(ww.min)} à ${formatWakeMinutes(ww.max)}`;
+                    if (sleepPredSubEl) sleepPredSubEl.textContent = `Repère indicatif (${ww.label}) — les signes de fatigue priment.`;
                 }
             }
 
