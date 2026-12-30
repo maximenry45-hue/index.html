@@ -886,6 +886,51 @@
             renderAll();
         }
 
+        function openDiaperModal() {
+            openModal(`
+                <h3 class="font-display font-bold text-lg mb-4">🧷 Ajouter une couche</h3>
+                <form onsubmit="submitDiaper(event)" class="space-y-4">
+                    <div>
+                        <label class="text-xs font-semibold text-slate-500">Type</label>
+                        <select id="dKind" class="w-full mt-1 p-3 rounded-2xl bg-white dark:bg-night-800 border border-cream-200 dark:border-night-800 outline-none">
+                            <option value="Pipi">💧 Pipi</option>
+                            <option value="Caca">💩 Caca</option>
+                            <option value="Pipi + Caca">💧💩 Pipi + Caca</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="text-xs font-semibold text-slate-500">Heure</label>
+                        <input id="dTime" type="time" value="${getTimeInput()}" class="w-full mt-1 p-3 rounded-2xl bg-white dark:bg-night-800 border border-cream-200 dark:border-night-800 outline-none">
+                    </div>
+                    <div>
+                        <label class="text-xs font-semibold text-slate-500">Note (optionnel)</label>
+                        <input id="dNote" type="text" placeholder="Ex: Couche bien pleine" class="w-full mt-1 p-3 rounded-2xl bg-white dark:bg-night-800 border border-cream-200 dark:border-night-800 outline-none">
+                    </div>
+                    <div class="flex gap-2">
+                        <button type="button" onclick="closeModal()" class="flex-1 py-3 rounded-2xl bg-cream-200 dark:bg-night-800 font-semibold text-sm">Annuler</button>
+                        <button type="submit" class="flex-1 py-3 rounded-2xl bg-emerald-500 text-white font-bold text-sm">Enregistrer</button>
+                    </div>
+                </form>
+            `);
+        }
+
+        function submitDiaper(e) {
+            e.preventDefault();
+            const kind = document.getElementById('dKind').value;
+            const ts = buildTimestampFromTimeInput(document.getElementById('dTime').value);
+            const note = document.getElementById('dNote').value.trim();
+            state.entries.push({
+                id: Date.now().toString(),
+                type: 'diaper',
+                timestamp: ts,
+                kind,
+                note
+            });
+            saveState();
+            closeModal();
+            renderAll();
+        }
+
         function openSettingsModal() {
             const p = state.profile;
             openModal(`
