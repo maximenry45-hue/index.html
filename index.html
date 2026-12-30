@@ -438,6 +438,34 @@
             return Math.max(0, (ts - birth.getTime()) / (1000 * 60 * 60 * 24 * 30.4375));
         }
 
+        function formatAgeDetailed(ts = Date.now()) {
+            if (!state.profile.birthDate) return null;
+            const birth = new Date(state.profile.birthDate + 'T00:00:00');
+            if (isNaN(birth)) return null;
+            const diffDays = Math.max(0, Math.floor((ts - birth.getTime()) / (1000 * 60 * 60 * 24)));
+            if (diffDays < 31) {
+                return `${diffDays} ${diffDays > 1 ? 'jours' : 'jour'}`;
+            }
+            const months = Math.floor(diffDays / 30.4375);
+            const remDays = Math.max(0, Math.round(diffDays - months * 30.4375));
+            if (months < 12) {
+                return remDays > 0 ? `${months} mois • ${remDays} j` : `${months} mois`;
+            }
+            const years = Math.floor(months / 12);
+            const remMonths = months % 12;
+            return remMonths > 0 ? `${years} an${years > 1 ? 's' : ''} ${remMonths} mois` : `${years} an${years > 1 ? 's' : ''}`;
+        }
+
+        function getAmeliRefForDate(series, dateStr) {
+            if (!Array.isArray(series) || !series.length) return null;
+            if (!state.profile.birthDate || !dateStr) return null;
+            const measureTs = new Date(dateStr + 'T12:00:00').getTime();
+            const ageM = getAgeMonths(measureTs);
+            if (ageM === null || isNaN(ageM)) return null;
+            const idx = Math.min(series.length - 1, Math.max(0, Math.round(ageM)));
+            return series[idx];
+        }
+
         function formatDuration(ms) {
             const totalSec = Math.max(0, Math.floor(ms / 1000));
             const h = Math.floor(totalSec / 3600);
@@ -503,6 +531,8 @@
                 if (emoji) emoji.textContent = fallbackEmoji;
             }
             const parts = [];
+            const ageLabel = formatAgeDetailed();
+            if (ageLabel) parts.push(ageLabel);
             if (state.profile.weightKg) parts.push(`${state.profile.weightKg} kg`);
             if (state.profile.heightCm) parts.push(`${state.profile.heightCm} cm`);
             document.getElementById('headerAge').textContent = parts.length ? parts.join(' • ') : 'Appuyez pour régler';
@@ -1128,8 +1158,23 @@
 
             const wBadge = document.getElementById('weightRefBadge');
             const hBadge = document.getElementById('heightRefBadge');
-            if (wBadge) wBadge.textContent = labels.length ? `Dates (${labels.length} pts)` : 'Repères 1m–12m';
-            if (hBadge) hBadge.textContent = labels.length ? `Dates (${labels.length} pts)` : 'Repères 1m–12m';
+            const hasBirth = Boolean(state.profile.birthDate);
+            if (wBadge) wBadge.textContent = labels.length ? (hasBirth ? `Âge réel (${labels.length} pts)` : `Dates (${labels.length} pts)`) : 'Repères 1m–12m';
+            if (hBadge) hBadge.textContent = labels.length ? (hasBirth ? `Âge réel (${labels.length} pts)` : `Dates (${labels.length} pts)`) : 'Repères 1m–12m';
+
+            const weightRefs = labels.length
+                ? labels.map((d, i) => {
+                    const refByAge = getAmeliRefForDate(AMELI_WEIGHT[sex], d);
+                    return refByAge !== null ? refByAge : AMELI_WEIGHT[sex][Math.min(i, 11)];
+                })
+                : [AMELI_WEIGHT[sex][0], AMELI_WEIGHT[sex][2], AMELI_WEIGHT[sex][5], AMELI_WEIGHT[sex][8], AMELI_WEIGHT[sex][11]];
+
+            const heightRefs = labels.length
+                ? labels.map((d, i) => {
+                    const refByAge = getAmeliRefForDate(AMELI_HEIGHT[sex], d);
+                    return refByAge !== null ? refByAge : AMELI_HEIGHT[sex][Math.min(i, 11)];
+                })
+                : [AMELI_HEIGHT[sex][0], AMELI_HEIGHT[sex][2], AMELI_HEIGHT[sex][5], AMELI_HEIGHT[sex][8], AMELI_HEIGHT[sex][11]];
 
             const isDark = document.documentElement.classList.contains('dark');
             const gridColor = isDark ? 'rgba(148,163,184,0.14)' : 'rgba(15,23,42,0.08)';
@@ -1152,7 +1197,7 @@
                         },
                         {
                             label: 'Repère Ameli (kg)',
-                            data: labels.length ? labels.map((_, i) => AMELI_WEIGHT[sex][Math.min(i, 11)]) : [AMELI_WEIGHT[sex][0], AMELI_WEIGHT[sex][2], AMELI_WEIGHT[sex][5], AMELI_WEIGHT[sex][8], AMELI_WEIGHT[sex][11]],
+                            data: weightRefs,
                             borderColor: '#94A3B8',
                             borderDash: [5, 5],
                             pointRadius: 0,
@@ -1180,7 +1225,7 @@
                         },
                         {
                             label: 'Repère Ameli (cm)',
-                            data: labels.length ? labels.map((_, i) => AMELI_HEIGHT[sex][Math.min(i, 11)]) : [AMELI_HEIGHT[sex][0], AMELI_HEIGHT[sex][2], AMELI_HEIGHT[sex][5], AMELI_HEIGHT[sex][8], AMELI_HEIGHT[sex][11]],
+                            data: heightRefs,
                             borderColor: '#94A3B8',
                             borderDash: [5, 5],
                             pointRadius: 0,
