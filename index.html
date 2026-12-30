@@ -255,6 +255,10 @@
         let lastAddedLogId = null;
         let undoTimer = null;
         let confirmResetPending = false;
+
+        function defaultState() {
+            return {
+                familyCode: '',
                 theme: 'light',
                 profile: { name: 'Bébé', sex: 'girl', birthDate: '', weightKg: '', heightCm: '' },
                 growthHistory: [],
@@ -622,6 +626,18 @@
                         </button>
                     `;
                 }).join('');
+
+                return `
+                    <div class="space-y-1.5">
+                        <div class="flex items-center justify-between px-1">
+                            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">${formatDayLabel(dayKey)}</span>
+                            <span class="text-[10px] font-semibold text-slate-400">${dayMilk} ml • ${daySleepMin} min • ${dayDiapers} 🧷</span>
+                        </div>
+                        <div class="space-y-1.5">${rows}</div>
+                    </div>
+                `;
+            }).join('');
+        }
 
         function setSummaryPeriod(days) {
             summaryPeriodDays = days;
