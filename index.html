@@ -53,43 +53,53 @@
 </head>
 <body class="min-h-screen transition-colors">
 
+    <!-- En-tête fidèle à la capture -->
     <header class="sticky top-0 z-30 bg-[#FDFBF7]/95 dark:bg-[#0D131F]/95 backdrop-blur-md border-b border-stone-900/5 dark:border-white/5 safe-top">
         <div class="max-w-xl mx-auto px-4 pt-2 pb-3 space-y-3">
             <div class="flex items-center justify-between gap-2">
                 <button type="button" onclick="openSettingsModal()" class="flex items-center gap-3 text-left min-w-0">
-                    <div id="headerAvatar" class="w-12 h-12 rounded-full bg-[#F5E9C6] dark:bg-amber-900/50 flex items-center justify-center text-2xl shrink-0">👶</div>
+                    <div id="headerAvatar" class="w-12 h-12 rounded-full bg-[#F5E9C6] dark:bg-amber-900/50 flex items-center justify-center text-2xl shrink-0 overflow-hidden">
+                        <img id="avatarImg" alt="Portrait" class="hidden w-full h-full object-cover rounded-full" onerror="handleAvatarError()" />
+                        <span id="avatarEmoji">👶</span>
+                    </div>
                     <div class="min-w-0">
                         <div class="flex items-center gap-1.5">
-                            <span id="headerName" class="font-display font-bold text-xl leading-tight truncate">Rosalia</span>
-                            <span id="syncDot" class="w-2 h-2 rounded-full bg-slate-300 dark:bg-slate-600 shrink-0" title="Synchro"></span>
-                            <span id="syncLabel" class="text-[10px] font-semibold text-slate-400">Local</span>
+                            <span id="babyNameDisplay" class="font-display font-bold text-xl leading-tight truncate">Rosalia</span>
+                            <span id="syncDot" class="w-2 h-2 rounded-full bg-emerald-500 shrink-0" title="Synchro"></span>
+                            <span id="syncLabel" class="text-xs font-medium text-slate-500 dark:text-slate-400">Synchro OK</span>
                         </div>
-                        <p id="headerAge" class="text-xs text-slate-500 dark:text-slate-400 truncate">1 mois • 5 kg • 58 cm</p>
+                        <p id="headerAge" class="text-xs text-slate-500 dark:text-slate-400 truncate">5 kg • 58 cm</p>
                     </div>
                 </button>
 
                 <div class="flex items-center gap-2 shrink-0">
-                    <button type="button" onclick="toggleTheme()" class="w-11 h-11 rounded-full bg-white dark:bg-slate-800 border border-[#EFECE6] dark:border-slate-700 flex items-center justify-center text-amber-400 shadow-2xs" aria-label="Thème">🌙</button>
+                    <button type="button" onclick="toggleTheme()" class="w-11 h-11 rounded-full bg-white dark:bg-slate-800 border border-[#EFECE6] dark:border-slate-700 flex items-center justify-center text-amber-400 shadow-2xs" aria-label="Thème">
+                        <span id="themeIcon">🌙</span>
+                    </button>
                     <button type="button" onclick="openSettingsModal()" class="w-11 h-11 rounded-full bg-white dark:bg-slate-800 border border-[#EFECE6] dark:border-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-200 shadow-2xs" aria-label="Réglages">⚙️</button>
                 </div>
             </div>
 
+            <!-- 2 onglets comme sur la capture -->
             <div class="grid grid-cols-2 gap-1 bg-[#F3EFE8] dark:bg-slate-800/90 p-1 rounded-2xl border border-[#EAE4DA] dark:border-slate-700">
-                <button type="button" id="tabBtn-dashboard" onclick="switchTab('dashboard')" class="py-2 rounded-xl text-xs font-bold bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-2xs flex items-center justify-center gap-1">🏠 <span>Accueil</span></button>
-                <button type="button" id="tabBtn-charts" onclick="switchTab('charts')" class="py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-400 flex items-center justify-center gap-1">📈 <span>Courbes</span></button>
+                <button type="button" id="tabBtn-dashboard" onclick="switchTab('dashboard')" class="py-2 rounded-xl text-xs font-bold bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-2xs flex items-center justify-center gap-1.5">🏠 <span>Accueil</span></button>
+                <button type="button" id="tabBtn-charts" onclick="switchTab('charts')" class="py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-400 flex items-center justify-center gap-1.5">📈 <span>Courbes</span></button>
             </div>
         </div>
     </header>
 
-    <main class="max-w-xl mx-auto px-4 pt-3 pb-24 space-y-4">
+    <main class="max-w-xl mx-auto px-4 pt-3 pb-32 space-y-4">
 
-        <div id="undoToast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-40 w-[92%] max-w-md rounded-2xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 px-4 py-3 shadow-xl flex items-center justify-between gap-3">
+        <!-- Toast Annuler -->
+        <div id="undoToast" class="hidden fixed bottom-20 left-1/2 -translate-x-1/2 z-40 w-[92%] max-w-md rounded-2xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 px-4 py-3 shadow-xl flex items-center justify-between gap-3">
             <span id="undoToastText" class="text-xs font-semibold truncate">Entrée ajoutée</span>
             <button type="button" onclick="undoLastLog()" class="px-3 py-1 rounded-xl bg-amber-400 text-slate-950 text-xs font-bold shrink-0">Annuler</button>
         </div>
 
+        <!-- ONGLET ACCUEIL -->
         <section id="tab-dashboard" class="space-y-4">
 
+            <!-- Rappel rendez-vous -->
             <div onclick="openAppointmentsModal()" class="cloud-card cursor-pointer rounded-2xl px-4 py-3 flex items-center justify-between gap-3">
                 <div class="flex items-center gap-3 min-w-0">
                     <span class="text-xl shrink-0">📅</span>
@@ -98,24 +108,26 @@
                         <p id="nextApptText" class="text-xs font-semibold text-slate-700 dark:text-slate-200 truncate mt-0.5">Aucun rendez-vous prévu</p>
                     </div>
                 </div>
-                <button type="button" onclick="event.stopPropagation(); openAppointmentModal();" class="px-3 py-1.5 rounded-xl bg-[#F4E7C1] dark:bg-amber-900/60 text-amber-950 dark:text-amber-200 text-xs font-bold shrink-0">+ RDV</button>
+                <button type="button" onclick="event.stopPropagation(); openApptModal();" class="px-3 py-1.5 rounded-xl bg-[#F4E7C1] dark:bg-amber-900/60 text-amber-950 dark:text-amber-200 text-xs font-bold shrink-0">+ RDV</button>
             </div>
 
-            <div id="sleepBanner" class="hidden rounded-3xl p-4 bg-gradient-to-r from-indigo-500 to-sky-500 text-white flex items-center justify-between shadow-md">
-                <div>
+            <!-- Bandeau sommeil en cours -->
+            <div id="sleepBanner" class="hidden rounded-3xl p-4 bg-gradient-to-r from-indigo-500 to-sky-500 text-white flex items-center justify-between gap-3 shadow-md">
+                <div class="min-w-0">
                     <p class="text-[11px] font-semibold uppercase tracking-wider text-white/80">Sommeil en cours</p>
                     <p id="sleepTimerDisplay" class="text-2xl font-display font-bold tabular-nums">00:00:00</p>
                 </div>
-                <button type="button" onclick="stopSleepTimer()" class="px-4 py-2 rounded-2xl bg-white text-indigo-700 font-bold text-xs shadow-xs">Réveil</button>
+                <button type="button" onclick="wakeUpBaby()" class="px-4 py-2 rounded-2xl bg-white text-indigo-700 font-bold text-xs shadow-xs shrink-0 active:scale-95 transition">Réveil</button>
             </div>
 
+            <!-- 4 boutons actions pastel -->
             <div class="grid grid-cols-4 gap-2.5">
                 <button type="button" onclick="openBottleModal()" class="rounded-2xl bg-[#FFF8E6] dark:bg-amber-950/35 border border-[#F5E7C2] dark:border-amber-900/40 py-3.5 px-2 flex flex-col items-center gap-1.5 active:scale-95 transition">
                     <span class="text-2xl">🍼</span>
                     <span class="text-xs font-semibold text-slate-800 dark:text-amber-100">Biberon</span>
                 </button>
                 <button type="button" id="sleepActionBtn" onclick="handleSleepAction()" class="rounded-2xl bg-[#EEF2FF] dark:bg-indigo-950/35 border border-[#DCE4FF] dark:border-indigo-900/40 py-3.5 px-2 flex flex-col items-center gap-1.5 active:scale-95 transition">
-                    <span class="text-2xl">😴</span>
+                    <span id="sleepActionEmoji" class="text-2xl">😴</span>
                     <span id="sleepActionLabel" class="text-xs font-semibold text-slate-800 dark:text-indigo-100">Sommeil</span>
                 </button>
                 <button type="button" onclick="openDiaperModal()" class="rounded-2xl bg-[#EAF8F1] dark:bg-emerald-950/35 border border-[#CFECE0] dark:border-emerald-900/40 py-3.5 px-2 flex flex-col items-center gap-1.5 active:scale-95 transition">
@@ -128,11 +140,12 @@
                 </button>
             </div>
 
+            <!-- Objectif lait du jour -->
             <div class="cloud-card rounded-3xl p-5 space-y-3">
                 <div class="flex items-start justify-between gap-3">
                     <div class="min-w-0">
                         <h2 class="font-display font-bold text-lg text-slate-900 dark:text-white">Objectif lait du jour</h2>
-                        <p id="milkBasisText" class="text-xs text-slate-500 dark:text-slate-400">Basé sur le profil • repère indicatif</p>
+                        <p id="milkBasisText" class="text-xs text-slate-500 dark:text-slate-400">Basé sur 5 kg • repère indicatif</p>
                     </div>
                     <span id="statMilkToday" class="px-3 py-1 rounded-full bg-[#F4E7C1] dark:bg-amber-900/60 text-amber-950 dark:text-amber-200 text-xs font-bold shrink-0">0 ml</span>
                 </div>
@@ -141,7 +154,7 @@
                 </div>
                 <div class="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
                     <span id="milkPctText">0 % de l'objectif</span>
-                    <span id="milkGoalText">Objectif : 770 ml</span>
+                    <span id="milkGoalText">Objectif : 750 ml</span>
                 </div>
                 <div class="rounded-2xl bg-[#FDF9EC] dark:bg-amber-950/25 border border-[#F5E8BE] dark:border-amber-900/40 px-4 py-3 text-center">
                     <p class="text-xs font-bold text-amber-800 dark:text-amber-300">✨ Prochain biberon estimé</p>
@@ -149,6 +162,7 @@
                 </div>
             </div>
 
+            <!-- Prédiction sommeil -->
             <div class="cloud-card rounded-3xl p-5 flex items-center justify-between gap-3">
                 <div>
                     <h3 class="font-display font-bold text-lg text-slate-900 dark:text-white">Prédiction sommeil</h3>
@@ -158,6 +172,7 @@
                 <span class="text-2xl text-amber-400">🌙</span>
             </div>
 
+            <!-- Stats du jour -->
             <div class="grid grid-cols-2 gap-3">
                 <div class="cloud-card rounded-3xl p-4">
                     <p class="text-xs text-slate-500 dark:text-slate-400">Sommeil aujourd'hui</p>
@@ -169,6 +184,7 @@
                 </div>
             </div>
 
+            <!-- Journal -->
             <div class="cloud-card rounded-3xl p-4 space-y-3">
                 <div class="flex items-center justify-between gap-2">
                     <h2 class="font-display font-bold text-base">📖 Journal</h2>
@@ -184,17 +200,23 @@
             </div>
         </section>
 
+        <!-- ONGLET COURBES -->
         <section id="tab-charts" class="hidden space-y-4">
+            <div id="growthReminderCard" class="cloud-card rounded-3xl p-4 flex items-center justify-between gap-3">
+                <div class="min-w-0">
+                    <p class="text-[11px] font-bold uppercase tracking-wider text-sky-700 dark:text-sky-300">Rappel pesée & taille</p>
+                    <p id="growthReminderText" class="text-xs font-semibold text-slate-700 dark:text-slate-200 mt-0.5">Ajoutez une mesure pour planifier le prochain contrôle.</p>
+                </div>
+                <button type="button" onclick="openGrowthModal()" class="px-3 py-1.5 rounded-xl bg-sky-500 text-white text-xs font-bold shrink-0">+ Mesure</button>
+            </div>
+
             <div class="cloud-card rounded-3xl p-4 space-y-2">
                 <div class="flex items-center justify-between gap-2">
                     <h3 class="font-display font-bold text-sm">🩺 Résumé pédiatre</h3>
-                    <div class="flex items-center gap-1.5">
-                        <div class="flex bg-[#F3EFE8] dark:bg-slate-800 rounded-xl p-0.5 text-[11px] font-bold">
-                            <button type="button" data-period="7" onclick="setSummaryPeriod(7)" class="period-btn px-2 py-0.5 rounded-lg bg-white dark:bg-slate-900 shadow-2xs">7j</button>
-                            <button type="button" data-period="14" onclick="setSummaryPeriod(14)" class="period-btn px-2 py-0.5 rounded-lg text-slate-500">14j</button>
-                            <button type="button" data-period="30" onclick="setSummaryPeriod(30)" class="period-btn px-2 py-0.5 rounded-lg text-slate-500">30j</button>
-                        </div>
-                        <button type="button" onclick="openGrowthModal()" class="px-3 py-1 rounded-xl bg-sky-500 text-white text-xs font-bold">+ Mesure</button>
+                    <div class="flex bg-[#F3EFE8] dark:bg-slate-800 rounded-xl p-0.5 text-[11px] font-bold">
+                        <button type="button" data-period="7" onclick="setSummaryPeriod(7)" class="period-btn px-2 py-0.5 rounded-lg bg-white dark:bg-slate-900 shadow-2xs">7j</button>
+                        <button type="button" data-period="14" onclick="setSummaryPeriod(14)" class="period-btn px-2 py-0.5 rounded-lg text-slate-500">14j</button>
+                        <button type="button" data-period="30" onclick="setSummaryPeriod(30)" class="period-btn px-2 py-0.5 rounded-lg text-slate-500">30j</button>
                     </div>
                 </div>
                 <div id="weeklySummary" class="grid grid-cols-3 gap-2 text-center pt-1"></div>
@@ -203,7 +225,7 @@
             <div class="cloud-card rounded-3xl p-4">
                 <div class="flex items-center justify-between mb-2">
                     <h3 class="font-display font-bold text-sm">Poids (Repères Ameli / Carnet)</h3>
-                    <span id="weightRefBadge" class="text-[11px] font-semibold text-slate-500">1m–12m</span>
+                    <span id="weightRefBadge" class="text-[11px] font-semibold text-slate-500">Évolution</span>
                 </div>
                 <div class="h-56"><canvas id="weightChart"></canvas></div>
             </div>
@@ -211,13 +233,22 @@
             <div class="cloud-card rounded-3xl p-4">
                 <div class="flex items-center justify-between mb-2">
                     <h3 class="font-display font-bold text-sm">Taille (Repères Ameli / Carnet)</h3>
-                    <span id="heightRefBadge" class="text-[11px] font-semibold text-slate-500">1m–12m</span>
+                    <span id="heightRefBadge" class="text-[11px] font-semibold text-slate-500">Évolution</span>
                 </div>
                 <div class="h-56"><canvas id="heightChart"></canvas></div>
+            </div>
+
+            <div class="cloud-card rounded-3xl p-4 space-y-2">
+                <div class="flex items-center justify-between">
+                    <h3 class="font-display font-bold text-sm">Historique des mesures</h3>
+                    <button type="button" onclick="openGrowthModal()" class="text-xs font-bold text-sky-600 dark:text-sky-400">+ Ajouter</button>
+                </div>
+                <div id="growthHistoryList" class="space-y-1.5"></div>
             </div>
         </section>
     </main>
 
+    <!-- Modale centrée -->
     <div id="modalBackdrop" onclick="closeModalOnBackdrop(event)" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4 pb-24 sm:pb-6">
         <div id="modalCard" class="w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl p-5 safe-modal-pb shadow-2xl max-h-[82vh] overflow-y-auto"></div>
     </div>
@@ -250,6 +281,8 @@
         ];
 
         const STORAGE_KEY = 'petit_nuage_v1';
+        const BACKUP_KEY = 'petit_nuage_backup_v1';
+
         let state = loadLocalState();
         let activeFilter = 'all';
         let sleepInterval = null;
@@ -265,7 +298,7 @@
             return {
                 familyCode: '',
                 theme: 'light',
-                profile: { name: 'Bébé', sex: 'girl', photoUrl: '', birthDate: '', weightKg: '', heightCm: '' },
+                profile: { name: 'Rosalia', sex: 'girl', photoUrl: '', birthDate: '', weightKg: '5', heightCm: '58' },
                 growthHistory: [],
                 sleepStart: null,
                 logs: [],
@@ -286,7 +319,24 @@
         }
 
         function saveLocalState() {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            const serialized = JSON.stringify(state);
+            localStorage.setItem(STORAGE_KEY, serialized);
+            if ((state.logs && state.logs.length) || (state.growthHistory && state.growthHistory.length) || (state.appointments && state.appointments.length)) {
+                localStorage.setItem(BACKUP_KEY, serialized);
+            }
+        }
+
+        function restoreBackupState() {
+            try {
+                const raw = localStorage.getItem(BACKUP_KEY);
+                if (!raw) return false;
+                state = { ...defaultState(), ...JSON.parse(raw) };
+                saveState(true);
+                renderAll();
+                return true;
+            } catch {
+                return false;
+            }
         }
 
         function mergeById(localArr = [], remoteArr = []) {
@@ -368,7 +418,10 @@
         }
 
         function applyTheme() {
-            document.documentElement.classList.toggle('dark', state.theme === 'dark');
+            const isDark = state.theme === 'dark';
+            document.documentElement.classList.toggle('dark', isDark);
+            const icon = document.getElementById('themeIcon');
+            if (icon) icon.textContent = isDark ? '☀️' : '🌙';
         }
 
         function toggleTheme() {
@@ -399,17 +452,12 @@
 
         function getLocalDayKey(ts = Date.now()) {
             const d = new Date(ts);
-            const y = d.getFullYear();
-            const m = String(d.getMonth() + 1).padStart(2, '0');
-            const day = String(d.getDate()).padStart(2, '0');
-            return `${y}-${m}-${day}`;
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
         }
 
         function formatDayLabel(dayKey) {
-            const kToday = getLocalDayKey(Date.now());
-            const kYest = getLocalDayKey(Date.now() - 86400000);
-            if (dayKey === kToday) return "Aujourd'hui";
-            if (dayKey === kYest) return 'Hier';
+            if (dayKey === getLocalDayKey(Date.now())) return "Aujourd'hui";
+            if (dayKey === getLocalDayKey(Date.now() - 86400000)) return 'Hier';
             return new Date(dayKey + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' });
         }
 
@@ -417,6 +465,80 @@
             const d = new Date(ts - new Date().getTimezoneOffset() * 60000);
             return d.toISOString().slice(0, 16);
         }
+
+        function sanitizePhotoUrl(url) {
+            const trimmed = (url || '').trim();
+            if (!trimmed) return '';
+            try {
+                const parsed = new URL(trimmed);
+                return (parsed.protocol === 'https:' || parsed.protocol === 'http:') ? parsed.href : '';
+            } catch {
+                return '';
+            }
+        }
+
+        function handleAvatarError() {
+            const img = document.getElementById('avatarImg');
+            const emoji = document.getElementById('avatarEmoji');
+            if (img) img.classList.add('hidden');
+            if (emoji) {
+                emoji.textContent = state.profile.sex === 'boy' ? '👦' : '👶';
+                emoji.classList.remove('hidden');
+            }
+        }
+
+        function renderHeader() {
+            const babyName = (state.profile.name || 'Rosalia').trim() || 'Rosalia';
+            document.getElementById('babyNameDisplay').textContent = babyName;
+            const img = document.getElementById('avatarImg');
+            const emoji = document.getElementById('avatarEmoji');
+            const fallbackEmoji = state.profile.sex === 'boy' ? '👦' : '👶';
+            const safeUrl = sanitizePhotoUrl(state.profile.photoUrl);
+            if (safeUrl && img && emoji) {
+                img.src = safeUrl;
+                img.classList.remove('hidden');
+                emoji.classList.add('hidden');
+            } else {
+                handleAvatarError();
+                if (emoji) emoji.textContent = fallbackEmoji;
+            }
+            const parts = [];
+            if (state.profile.weightKg) parts.push(`${state.profile.weightKg} kg`);
+            if (state.profile.heightCm) parts.push(`${state.profile.heightCm} cm`);
+            document.getElementById('headerAge').textContent = parts.length ? parts.join(' • ') : 'Appuyez pour régler';
+        }
+
+        function switchTab(tab) {
+            ['dashboard', 'charts'].forEach(t => {
+                document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
+                const btn = document.getElementById(`tabBtn-${t}`);
+                btn.className = t === tab
+                    ? 'py-2 rounded-xl text-xs font-bold bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-2xs flex items-center justify-center gap-1.5'
+                    : 'py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-400 flex items-center justify-center gap-1.5';
+            });
+            if (tab === 'charts') {
+                ensureInitialGrowthEntry();
+                renderGrowthReminder();
+                renderWeeklySummary();
+                renderCharts();
+                renderGrowthHistory();
+            }
+        }
+
+        function openModal(html) {
+            document.getElementById('modalCard').innerHTML = html;
+            document.getElementById('modalBackdrop').classList.remove('hidden');
+        }
+        function closeModal() {
+            document.getElementById('modalBackdrop').classList.add('hidden');
+            document.getElementById('modalCard').innerHTML = '';
+        }
+        function closeModalOnBackdrop(e) {
+            if (e.target.id === 'modalBackdrop') closeModal();
+        }
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Escape' && !document.getElementById('modalBackdrop').classList.contains('hidden')) closeModal();
+        });
 
         function showUndoToast(label, logId) {
             lastAddedLogId = logId;
@@ -437,79 +559,10 @@
             state.logs = (state.logs || []).filter(l => l.id !== lastAddedLogId);
             lastAddedLogId = null;
             if (undoTimer) { clearTimeout(undoTimer); undoTimer = null; }
-            const toast = document.getElementById('undoToast');
-            if (toast) toast.classList.add('hidden');
+            document.getElementById('undoToast').classList.add('hidden');
             saveState();
             renderAll();
         }
-
-        function sanitizePhotoUrl(url) {
-            const trimmed = (url || '').trim();
-            if (!trimmed) return '';
-            try {
-                const parsed = new URL(trimmed);
-                return (parsed.protocol === 'https:' || parsed.protocol === 'http:') ? parsed.href : '';
-            } catch {
-                return '';
-            }
-        }
-
-        function renderHeader() {
-            const babyName = (state.profile.name || 'Bébé').trim() || 'Bébé';
-            document.getElementById('headerName').textContent = babyName;
-            const avatar = document.getElementById('headerAvatar');
-            const fallbackEmoji = state.profile.sex === 'boy' ? '👦' : '👶';
-            const safePhotoUrl = sanitizePhotoUrl(state.profile.photoUrl);
-            if (avatar) {
-                if (safePhotoUrl) {
-                    const img = document.createElement('img');
-                    img.src = safePhotoUrl;
-                    img.alt = babyName;
-                    img.className = 'w-full h-full object-cover rounded-full';
-                    img.onerror = () => { avatar.textContent = fallbackEmoji; };
-                    avatar.replaceChildren(img);
-                } else {
-                    avatar.textContent = fallbackEmoji;
-                }
-            }
-            const months = getAgeMonths();
-            const parts = [];
-            if (months !== null) {
-                parts.push(months < 1 ? `${Math.floor(months * 30.4375)} j` : `${Math.floor(months)} mois`);
-            }
-            if (state.profile.weightKg) parts.push(`${state.profile.weightKg} kg`);
-            if (state.profile.heightCm) parts.push(`${state.profile.heightCm} cm`);
-            document.getElementById('headerAge').textContent = parts.length ? parts.join(' • ') : 'Appuyez pour régler';
-        }
-
-        function switchTab(tab) {
-            ['dashboard', 'charts'].forEach(t => {
-                document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
-                const btn = document.getElementById(`tabBtn-${t}`);
-                btn.className = t === tab
-                    ? 'py-2 rounded-xl text-xs font-bold bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-2xs flex items-center justify-center gap-1'
-                    : 'py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-400 flex items-center justify-center gap-1';
-            });
-            if (tab === 'charts') {
-                renderWeeklySummary();
-                renderCharts();
-            }
-        }
-
-        function openModal(html) {
-            document.getElementById('modalCard').innerHTML = html;
-            document.getElementById('modalBackdrop').classList.remove('hidden');
-        }
-        function closeModal() {
-            document.getElementById('modalBackdrop').classList.add('hidden');
-            document.getElementById('modalCard').innerHTML = '';
-        }
-        function closeModalOnBackdrop(e) {
-            if (e.target.id === 'modalBackdrop') closeModal();
-        }
-        document.addEventListener('keydown', e => {
-            if (e.key === 'Escape' && !document.getElementById('modalBackdrop').classList.contains('hidden')) closeModal();
-        });
 
         function renderAppointmentsBanner() {
             const el = document.getElementById('nextApptText');
@@ -530,24 +583,42 @@
         function updateSleepBanner() {
             const banner = document.getElementById('sleepBanner');
             const btnLabel = document.getElementById('sleepActionLabel');
+            const btnEmoji = document.getElementById('sleepActionEmoji');
             const display = document.getElementById('sleepTimerDisplay');
             if (sleepInterval) { clearInterval(sleepInterval); sleepInterval = null; }
             if (state.sleepStart) {
                 banner.classList.remove('hidden');
                 btnLabel.textContent = 'Réveil';
+                if (btnEmoji) btnEmoji.textContent = '🥱';
                 const tick = () => { display.textContent = formatDuration(Date.now() - state.sleepStart); };
                 tick();
                 sleepInterval = setInterval(tick, 1000);
             } else {
                 banner.classList.add('hidden');
                 btnLabel.textContent = 'Sommeil';
+                if (btnEmoji) btnEmoji.textContent = '😴';
             }
         }
 
+        function handleSleepAction() {
+            if (state.sleepStart) wakeUpBaby();
+            else openSleepModal();
+        }
+
+        function wakeUpBaby() {
+            if (!state.sleepStart) return;
+            const start = state.sleepStart;
+            const end = Date.now();
+            state.sleepStart = null;
+            const id = 'log_' + Date.now();
+            state.logs.push({ id, type: 'sleep', ts: start, endTs: end, note: 'Sieste / Sommeil', updatedAt: Date.now() });
+            saveState();
+            renderAll();
+            showUndoToast('Sommeil enregistré', id);
+        }
+
         function renderStats() {
-            const startOfDay = new Date();
-            startOfDay.setHours(0, 0, 0, 0);
-            const dayTs = startOfDay.getTime();
+            const dayTs = new Date().setHours(0, 0, 0, 0);
             const todayLogs = (state.logs || []).filter(l => l.ts >= dayTs);
             const milkToday = todayLogs.filter(l => l.type === 'bottle').reduce((s, l) => s + (Number(l.amount) || 0), 0);
             const diapersToday = todayLogs.filter(l => l.type === 'diaper').length;
@@ -581,20 +652,23 @@
                 document.getElementById('statLastFeed').textContent = "Aucun biberon enregistré aujourd'hui.";
             }
 
-            const lastSleep = [...(state.logs || [])].filter(l => l.type === 'sleep' && l.endTs).sort((a, b) => b.endTs - a.endTs)[0];
-            if (state.sleepStart) document.getElementById('sleepPredText').textContent = 'Bébé dort actuellement';
-            else if (lastSleep) document.getElementById('sleepPredText').textContent = `Prochain dodo vers ${formatHM(lastSleep.endTs + 85 * 60 * 1000)}`;
-            else document.getElementById('sleepPredText').textContent = "Fenêtre d'éveil estimée";
+            const predEl = document.getElementById('sleepPredText');
+            if (state.sleepStart) {
+                predEl.textContent = 'Bébé dort actuellement';
+            } else {
+                const lastSleep = [...(state.logs || [])].filter(l => l.type === 'sleep' && l.endTs).sort((a, b) => b.endTs - a.endTs)[0];
+                predEl.textContent = lastSleep ? `Prochaine sieste vers ${formatHM(lastSleep.endTs + 90 * 60000)}` : "Fenêtre d'éveil estimée";
+            }
 
-            const sleepMin = Math.round(sleepMs / 60000);
-            document.getElementById('statSleep24h').textContent = sleepMin >= 60 ? `${Math.floor(sleepMin / 60)}h${String(sleepMin % 60).padStart(2, '0')}` : `${sleepMin} min`;
+            const mins = Math.round(sleepMs / 60000);
+            document.getElementById('statSleep24h').textContent = mins >= 60 ? `${Math.floor(mins / 60)}h${String(mins % 60).padStart(2, '0')}` : `${mins} min`;
             document.getElementById('statDiapersToday').textContent = String(diapersToday);
         }
 
-        function setFilter(filter) {
-            activeFilter = filter;
+        function setFilter(f) {
+            activeFilter = f;
             document.querySelectorAll('.filter-btn').forEach(btn => {
-                const active = btn.dataset.filter === filter;
+                const active = btn.dataset.filter === f;
                 btn.className = active
                     ? 'filter-btn px-2.5 py-1 rounded-xl text-xs font-bold bg-slate-900 text-white dark:bg-white dark:text-slate-900'
                     : 'filter-btn px-2.5 py-1 rounded-xl text-xs font-bold bg-[#F3EFE8] dark:bg-slate-800';
@@ -606,62 +680,399 @@
             const container = document.getElementById('logsContainer');
             const items = [...(state.logs || [])]
                 .filter(l => activeFilter === 'all' || l.type === activeFilter)
-                .sort((a, b) => b.ts - a.ts)
-                .slice(0, 60);
+                .sort((a, b) => b.ts - a.ts);
 
             if (!items.length) {
-                container.innerHTML = '<p class="text-xs text-slate-400 text-center py-4">Aucune entrée pour le moment.</p>';
+                container.innerHTML = '<p class="text-xs text-slate-400 text-center py-6">Aucune entrée pour le moment.</p>';
                 return;
             }
 
             const groups = new Map();
-            items.forEach(l => {
-                const dayKey = getLocalDayKey(l.ts);
-                if (!groups.has(dayKey)) groups.set(dayKey, []);
-                groups.get(dayKey).push(l);
+            items.forEach(item => {
+                const key = getLocalDayKey(item.ts);
+                if (!groups.has(key)) groups.set(key, []);
+                groups.get(key).push(item);
             });
 
-            container.innerHTML = [...groups.entries()].map(([dayKey, list]) => {
-                const dayMilk = list.filter(x => x.type === 'bottle').reduce((s, x) => s + (Number(x.amount) || 0), 0);
-                const daySleepMin = list
-                    .filter(x => x.type === 'sleep' && x.endTs && x.endTs > x.ts)
-                    .reduce((s, x) => s + Math.round((x.endTs - x.ts) / 60000), 0);
-                const dayDiapers = list.filter(x => x.type === 'diaper').length;
+            const meta = {
+                bottle: { icon: '🍼', label: 'Biberon' },
+                sleep:  { icon: '😴', label: 'Sommeil' },
+                diaper: { icon: '🧷', label: 'Couche' },
+                med:    { icon: '💊', label: 'Soin' }
+            };
 
-                const rows = list.map(l => {
-                    let icon = '•', title = '', meta = l.note || '';
-                    if (l.type === 'bottle') { icon = '🍼'; title = `Biberon ${l.amount || 0} ml`; }
-                    else if (l.type === 'sleep') {
-                        icon = '😴';
-                        const mins = l.endTs ? Math.max(1, Math.round((l.endTs - l.ts) / 60000)) : 0;
-                        title = l.endTs ? `Sommeil (${mins} min)` : 'Sommeil en cours';
-                    } else if (l.type === 'diaper') { icon = '🧷'; title = `Couche • ${l.kind || 'Mixte'}`; }
-                    else if (l.type === 'med') { icon = '💊'; title = `${l.name || 'Soin'}${l.dose ? ' • ' + l.dose : ''}`; }
+            let html = '';
+            groups.forEach((list, dayKey) => {
+                const dayMilk = list.filter(i => i.type === 'bottle').reduce((s, i) => s + (Number(i.amount) || 0), 0);
+                html += `<div class="space-y-1.5">
+                    <div class="flex items-center justify-between text-[11px] font-bold text-slate-500 dark:text-slate-400 px-1">
+                        <span>${formatDayLabel(dayKey)}</span>
+                        <span>${dayMilk ? `${dayMilk} ml` : ''}</span>
+                    </div>`;
+                list.forEach(item => {
+                    const m = meta[item.type] || { icon: '•', label: 'Entrée' };
+                    let detail = item.note || '';
+                    if (item.type === 'bottle') detail = `${item.amount || 0} ml${item.note ? ' • ' + item.note : ''}`;
+                    if (item.type === 'sleep') {
+                        const dur = item.endTs ? Math.max(1, Math.round((item.endTs - item.ts) / 60000)) + ' min' : 'En cours';
+                        detail = `${formatHM(item.ts)}${item.endTs ? ' → ' + formatHM(item.endTs) : ''} (${dur})`;
+                    }
+                    if (item.type === 'diaper') detail = `${item.diaperType || 'Change'}${item.note ? ' • ' + item.note : ''}`;
+                    if (item.type === 'med') detail = `${item.medName || 'Soin'}${item.note ? ' • ' + item.note : ''}`;
 
-                    return `
-                        <button type="button" onclick="openEditLogModal('${l.id}')" class="w-full text-left flex items-center justify-between gap-2 p-3 rounded-2xl bg-[#FAF8F4] dark:bg-slate-800/70 hover:bg-[#F3EFE8] dark:hover:bg-slate-800 transition">
-                            <div class="flex items-center gap-2.5 min-w-0">
-                                <span class="text-lg shrink-0">${icon}</span>
-                                <div class="min-w-0">
-                                    <p class="text-xs font-bold truncate">${title}</p>
-                                    ${meta ? `<p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">${meta}</p>` : ''}
-                                </div>
+                    html += `<div onclick="openEditLogModal('${item.id}')" class="cursor-pointer rounded-2xl bg-[#FAF8F4] dark:bg-slate-800/70 px-3.5 py-2.5 flex items-center justify-between gap-3">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <span class="text-lg shrink-0">${m.icon}</span>
+                            <div class="min-w-0">
+                                <p class="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">${m.label} • ${formatHM(item.ts)}</p>
+                                <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">${detail}</p>
                             </div>
-                            <span class="text-[11px] font-semibold text-slate-400 shrink-0">${formatHM(l.ts)}</span>
-                        </button>
-                    `;
-                }).join('');
-
-                return `
-                    <div class="space-y-1.5">
-                        <div class="flex items-center justify-between px-1">
-                            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">${formatDayLabel(dayKey)}</span>
-                            <span class="text-[10px] font-semibold text-slate-400">${dayMilk} ml • ${daySleepMin} min • ${dayDiapers} 🧷</span>
                         </div>
-                        <div class="space-y-1.5">${rows}</div>
+                        <button type="button" onclick="event.stopPropagation(); deleteLog('${item.id}');" class="text-slate-400 hover:text-rose-500 text-xs px-1.5 py-1">✕</button>
+                    </div>`;
+                });
+                html += '</div>';
+            });
+            container.innerHTML = html;
+        }
+
+        function deleteLog(id) {
+            state.logs = (state.logs || []).filter(l => l.id !== id);
+            saveState();
+            renderAll();
+        }
+
+        function openBottleModal() {
+            const presets = [30, 60, 90, 120, 150, 180, 210];
+            openModal(`
+                <h3 class="font-display font-bold text-lg mb-3">🍼 Ajouter un biberon</h3>
+                <div class="flex flex-wrap gap-1.5 mb-3">
+                    ${presets.map(v => `<button type="button" onclick="document.getElementById('bAmount').value=${v}" class="px-3 py-1.5 rounded-xl bg-amber-100 dark:bg-amber-900/50 text-amber-950 dark:text-amber-200 text-xs font-bold">${v} ml</button>`).join('')}
+                </div>
+                <form onsubmit="saveBottle(event)" class="space-y-3">
+                    <input id="bAmount" type="number" required min="10" max="500" value="120" class="w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-transparent px-3.5 py-2.5 text-sm" placeholder="Quantité (ml)" />
+                    <input id="bTime" type="datetime-local" required value="${toDatetimeLocalValue()}" class="w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-transparent px-3.5 py-2.5 text-sm" />
+                    <input id="bNote" type="text" class="w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-transparent px-3.5 py-2.5 text-sm" placeholder="Note (optionnel)" />
+                    <div class="flex gap-2 pt-1">
+                        <button type="button" onclick="closeModal()" class="flex-1 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">Annuler</button>
+                        <button type="submit" class="flex-1 py-2.5 rounded-2xl bg-amber-400 text-slate-950 text-xs font-bold">Enregistrer</button>
                     </div>
-                `;
-            }).join('');
+                </form>
+            `);
+        }
+
+        function saveBottle(e) {
+            e.preventDefault();
+            const amount = Number(document.getElementById('bAmount').value);
+            const ts = new Date(document.getElementById('bTime').value).getTime();
+            const note = document.getElementById('bNote').value.trim();
+            const id = 'log_' + Date.now();
+            state.logs.push({ id, type: 'bottle', amount, ts, note, updatedAt: Date.now() });
+            saveState();
+            closeModal();
+            renderAll();
+            showUndoToast(`Biberon ${amount} ml ajouté`, id);
+        }
+
+        function openSleepModal() {
+            openModal(`
+                <h3 class="font-display font-bold text-lg mb-3">😴 Sommeil</h3>
+                <form onsubmit="saveSleep(event)" class="space-y-3">
+                    <label class="block text-xs font-bold text-slate-500">Début
+                        <input id="sStart" type="datetime-local" required value="${toDatetimeLocalValue()}" class="mt-1 w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-transparent px-3.5 py-2.5 text-sm" />
+                    </label>
+                    <label class="block text-xs font-bold text-slate-500">Fin (laisser vide pour lancer le chrono)
+                        <input id="sEnd" type="datetime-local" class="mt-1 w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-transparent px-3.5 py-2.5 text-sm" />
+                    </label>
+                    <div class="flex gap-2 pt-1">
+                        <button type="button" onclick="closeModal()" class="flex-1 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">Annuler</button>
+                        <button type="submit" class="flex-1 py-2.5 rounded-2xl bg-indigo-500 text-white text-xs font-bold">Valider</button>
+                    </div>
+                </form>
+            `);
+        }
+
+        function saveSleep(e) {
+            e.preventDefault();
+            const startTs = new Date(document.getElementById('sStart').value).getTime();
+            const endVal = document.getElementById('sEnd').value;
+            if (!endVal) {
+                state.sleepStart = startTs;
+                saveState();
+                closeModal();
+                renderAll();
+                return;
+            }
+            const endTs = new Date(endVal).getTime();
+            const id = 'log_' + Date.now();
+            state.logs.push({ id, type: 'sleep', ts: startTs, endTs: Math.max(startTs, endTs), note: 'Sommeil', updatedAt: Date.now() });
+            saveState();
+            closeModal();
+            renderAll();
+            showUndoToast('Sommeil enregistré', id);
+        }
+
+        function openDiaperModal() {
+            openModal(`
+                <h3 class="font-display font-bold text-lg mb-3">🧷 Couche</h3>
+                <form onsubmit="saveDiaper(event)" class="space-y-3">
+                    <div class="grid grid-cols-3 gap-2">
+                        <label class="flex items-center justify-center gap-1 rounded-2xl border border-slate-200 dark:border-slate-700 py-2.5 text-xs font-bold cursor-pointer">
+                            <input type="radio" name="dType" value="Pipi" checked class="sr-only peer" />
+                            <span class="peer-checked:text-emerald-600">💧 Pipi</span>
+                        </label>
+                        <label class="flex items-center justify-center gap-1 rounded-2xl border border-slate-200 dark:border-slate-700 py-2.5 text-xs font-bold cursor-pointer">
+                            <input type="radio" name="dType" value="Selle" class="sr-only peer" />
+                            <span class="peer-checked:text-emerald-600">💩 Selle</span>
+                        </label>
+                        <label class="flex items-center justify-center gap-1 rounded-2xl border border-slate-200 dark:border-slate-700 py-2.5 text-xs font-bold cursor-pointer">
+                            <input type="radio" name="dType" value="Mixte" class="sr-only peer" />
+                            <span class="peer-checked:text-emerald-600">✨ Mixte</span>
+                        </label>
+                    </div>
+                    <input id="dTime" type="datetime-local" required value="${toDatetimeLocalValue()}" class="w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-transparent px-3.5 py-2.5 text-sm" />
+                    <input id="dNote" type="text" class="w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-transparent px-3.5 py-2.5 text-sm" placeholder="Note (optionnel)" />
+                    <div class="flex gap-2 pt-1">
+                        <button type="button" onclick="closeModal()" class="flex-1 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">Annuler</button>
+                        <button type="submit" class="flex-1 py-2.5 rounded-2xl bg-emerald-500 text-white text-xs font-bold">Enregistrer</button>
+                    </div>
+                </form>
+            `);
+        }
+
+        function saveDiaper(e) {
+            e.preventDefault();
+            const diaperType = (document.querySelector('input[name="dType"]:checked') || {}).value || 'Pipi';
+            const ts = new Date(document.getElementById('dTime').value).getTime();
+            const note = document.getElementById('dNote').value.trim();
+            const id = 'log_' + Date.now();
+            state.logs.push({ id, type: 'diaper', diaperType, ts, note, updatedAt: Date.now() });
+            saveState();
+            closeModal();
+            renderAll();
+            showUndoToast(`Couche ${diaperType} ajoutée`, id);
+        }
+
+        function openMedModal() {
+            const lastDoliprane = [...(state.logs || [])].filter(l => l.type === 'med' && /doliprane/i.test(l.medName || '')).sort((a, b) => b.ts - a.ts)[0];
+            openModal(`
+                <h3 class="font-display font-bold text-lg mb-2">💊 Soin / Médicament</h3>
+                ${lastDoliprane ? `<p class="text-xs text-rose-600 dark:text-rose-300 mb-2">Dernier Doliprane : ${formatHM(lastDoliprane.ts)}</p>` : ''}
+                <div class="flex flex-wrap gap-1.5 mb-3">
+                    ${MED_PRESETS.map(p => `<button type="button" onclick="document.getElementById('mName').value='${p}'" class="px-2.5 py-1 rounded-xl bg-rose-100 dark:bg-rose-900/50 text-rose-900 dark:text-rose-200 text-xs font-semibold">${p}</button>`).join('')}
+                </div>
+                <form onsubmit="saveMed(event)" class="space-y-3">
+                    <input id="mName" type="text" required value="Vitamine D" class="w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-transparent px-3.5 py-2.5 text-sm" />
+                    <input id="mTime" type="datetime-local" required value="${toDatetimeLocalValue()}" class="w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-transparent px-3.5 py-2.5 text-sm" />
+                    <input id="mNote" type="text" class="w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-transparent px-3.5 py-2.5 text-sm" placeholder="Dosage / note" />
+                    <div class="flex gap-2 pt-1">
+                        <button type="button" onclick="closeModal()" class="flex-1 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">Annuler</button>
+                        <button type="submit" class="flex-1 py-2.5 rounded-2xl bg-rose-500 text-white text-xs font-bold">Enregistrer</button>
+                    </div>
+                </form>
+            `);
+        }
+
+        function saveMed(e) {
+            e.preventDefault();
+            const medName = document.getElementById('mName').value.trim() || 'Soin';
+            const ts = new Date(document.getElementById('mTime').value).getTime();
+            const note = document.getElementById('mNote').value.trim();
+            const id = 'log_' + Date.now();
+            state.logs.push({ id, type: 'med', medName, ts, note, updatedAt: Date.now() });
+            saveState();
+            closeModal();
+            renderAll();
+            showUndoToast(`${medName} ajouté`, id);
+        }
+
+        function openEditLogModal(id) {
+            const item = (state.logs || []).find(l => l.id === id);
+            if (!item) return;
+            openModal(`
+                <h3 class="font-display font-bold text-lg mb-3">Modifier l'entrée</h3>
+                <form onsubmit="saveEditLog(event, '${id}')" class="space-y-3">
+                    <input id="eTime" type="datetime-local" required value="${toDatetimeLocalValue(item.ts)}" class="w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-transparent px-3.5 py-2.5 text-sm" />
+                    ${item.type === 'sleep' ? `<input id="eEnd" type="datetime-local" value="${item.endTs ? toDatetimeLocalValue(item.endTs) : ''}" class="w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-transparent px-3.5 py-2.5 text-sm" />` : ''}
+                    ${item.type === 'bottle' ? `<input id="eAmount" type="number" value="${item.amount || 120}" class="w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-transparent px-3.5 py-2.5 text-sm" />` : ''}
+                    <input id="eNote" type="text" value="${(item.note || '').replace(/"/g, '&quot;')}" class="w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-transparent px-3.5 py-2.5 text-sm" placeholder="Note" />
+                    <div class="flex gap-2 pt-1">
+                        <button type="button" onclick="closeModal()" class="flex-1 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">Annuler</button>
+                        <button type="submit" class="flex-1 py-2.5 rounded-2xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-bold">Enregistrer</button>
+                    </div>
+                </form>
+            `);
+        }
+
+        function saveEditLog(e, id) {
+            e.preventDefault();
+            const item = (state.logs || []).find(l => l.id === id);
+            if (!item) return;
+            item.ts = new Date(document.getElementById('eTime').value).getTime();
+            item.note = document.getElementById('eNote').value.trim();
+            if (item.type === 'sleep') {
+                const endVal = document.getElementById('eEnd').value;
+                item.endTs = endVal ? new Date(endVal).getTime() : null;
+            }
+            if (item.type === 'bottle') {
+                item.amount = Number(document.getElementById('eAmount').value) || item.amount;
+            }
+            item.updatedAt = Date.now();
+            saveState();
+            closeModal();
+            renderAll();
+        }
+
+        function openApptModal() {
+            const today = getLocalDayKey(Date.now());
+            openModal(`
+                <h3 class="font-display font-bold text-lg mb-3">📅 Nouveau rendez-vous</h3>
+                <form onsubmit="saveAppt(event)" class="space-y-3">
+                    <input id="aTitle" type="text" required placeholder="Ex : Pédiatre, PMI, Vaccins" class="w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-transparent px-3.5 py-2.5 text-sm" />
+                    <div class="grid grid-cols-2 gap-2">
+                        <input id="aDate" type="date" required value="${today}" class="rounded-2xl border border-slate-200 dark:border-slate-700 bg-transparent px-3 py-2.5 text-sm" />
+                        <input id="aTime" type="time" value="10:00" class="rounded-2xl border border-slate-200 dark:border-slate-700 bg-transparent px-3 py-2.5 text-sm" />
+                    </div>
+                    <input id="aPlace" type="text" placeholder="Lieu / médecin (optionnel)" class="w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-transparent px-3.5 py-2.5 text-sm" />
+                    <div class="flex gap-2 pt-1">
+                        <button type="button" onclick="closeModal()" class="flex-1 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">Annuler</button>
+                        <button type="submit" class="flex-1 py-2.5 rounded-2xl bg-amber-400 text-slate-950 text-xs font-bold">Ajouter</button>
+                    </div>
+                </form>
+            `);
+        }
+
+        function saveAppt(e) {
+            e.preventDefault();
+            state.appointments.push({
+                id: 'appt_' + Date.now(),
+                title: document.getElementById('aTitle').value.trim(),
+                date: document.getElementById('aDate').value,
+                time: document.getElementById('aTime').value || '09:00',
+                place: document.getElementById('aPlace').value.trim(),
+                updatedAt: Date.now()
+            });
+            saveState();
+            closeModal();
+            renderAppointmentsBanner();
+        }
+
+        function openAppointmentsModal() {
+            const list = [...(state.appointments || [])].sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`));
+            openModal(`
+                <div class="flex items-center justify-between mb-3">
+                    <h3 class="font-display font-bold text-lg">Rendez-vous</h3>
+                    <button type="button" onclick="openApptModal()" class="px-3 py-1 rounded-xl bg-amber-400 text-slate-950 text-xs font-bold">+ Ajouter</button>
+                </div>
+                <div class="space-y-2">
+                    ${list.length ? list.map(a => `
+                        <div class="rounded-2xl bg-slate-50 dark:bg-slate-800 p-3 flex items-center justify-between gap-2">
+                            <div>
+                                <p class="text-xs font-bold">${a.title}</p>
+                                <p class="text-[11px] text-slate-500">${a.date} à ${a.time || '09:00'}${a.place ? ' • ' + a.place : ''}</p>
+                            </div>
+                            <button type="button" onclick="deleteAppt('${a.id}')" class="text-xs text-rose-500 font-bold">✕</button>
+                        </div>
+                    `).join('') : '<p class="text-xs text-slate-400 text-center py-4">Aucun rendez-vous.</p>'}
+                </div>
+            `);
+        }
+
+        function deleteAppt(id) {
+            state.appointments = (state.appointments || []).filter(a => a.id !== id);
+            saveState();
+            renderAppointmentsBanner();
+            openAppointmentsModal();
+        }
+
+        function ensureInitialGrowthEntry() {
+            const w = Number(state.profile.weightKg);
+            const h = Number(state.profile.heightCm);
+            if (!state.growthHistory.length && (w > 0 || h > 0)) {
+                const ts = state.profile.birthDate ? new Date(state.profile.birthDate + 'T12:00:00').getTime() : Date.now();
+                state.growthHistory.push({
+                    id: 'growth_init',
+                    date: getLocalDayKey(ts),
+                    weightKg: w > 0 ? w : null,
+                    heightCm: h > 0 ? h : null,
+                    isInitial: true,
+                    updatedAt: Date.now()
+                });
+                saveLocalState();
+            }
+        }
+
+        function openGrowthModal() {
+            openModal(`
+                <h3 class="font-display font-bold text-lg mb-3">📏 Nouvelle mesure</h3>
+                <form onsubmit="saveGrowth(event)" class="space-y-3">
+                    <input id="gDate" type="date" required value="${getLocalDayKey(Date.now())}" class="w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-transparent px-3.5 py-2.5 text-sm" />
+                    <div class="grid grid-cols-2 gap-2">
+                        <input id="gWeight" type="number" step="0.05" value="${state.profile.weightKg || ''}" placeholder="Poids (kg)" class="rounded-2xl border border-slate-200 dark:border-slate-700 bg-transparent px-3 py-2.5 text-sm" />
+                        <input id="gHeight" type="number" step="0.5" value="${state.profile.heightCm || ''}" placeholder="Taille (cm)" class="rounded-2xl border border-slate-200 dark:border-slate-700 bg-transparent px-3 py-2.5 text-sm" />
+                    </div>
+                    <div class="flex gap-2 pt-1">
+                        <button type="button" onclick="closeModal()" class="flex-1 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">Annuler</button>
+                        <button type="submit" class="flex-1 py-2.5 rounded-2xl bg-sky-500 text-white text-xs font-bold">Enregistrer</button>
+                    </div>
+                </form>
+            `);
+        }
+
+        function saveGrowth(e) {
+            e.preventDefault();
+            const date = document.getElementById('gDate').value;
+            const weightKg = parseFloat(document.getElementById('gWeight').value);
+            const heightCm = parseFloat(document.getElementById('gHeight').value);
+            state.growthHistory.push({
+                id: 'g_' + Date.now(),
+                date,
+                weightKg: isNaN(weightKg) ? null : weightKg,
+                heightCm: isNaN(heightCm) ? null : heightCm,
+                updatedAt: Date.now()
+            });
+            if (!isNaN(weightKg)) state.profile.weightKg = String(weightKg);
+            if (!isNaN(heightCm)) state.profile.heightCm = String(heightCm);
+            saveState();
+            closeModal();
+            renderHeader();
+            renderStats();
+            renderGrowthReminder();
+            renderCharts();
+            renderGrowthHistory();
+        }
+
+        function renderGrowthReminder() {
+            const el = document.getElementById('growthReminderText');
+            ensureInitialGrowthEntry();
+            const sorted = [...(state.growthHistory || [])].sort((a, b) => a.date.localeCompare(b.date) || ((a.updatedAt || 0) - (b.updatedAt || 0)));
+            if (!sorted.length) {
+                el.textContent = 'Ajoutez une mesure pour planifier le prochain contrôle.';
+                return;
+            }
+            const last = sorted[sorted.length - 1];
+            const months = getAgeMonths();
+            const intervalDays = months !== null && months < 1 ? 15 : (months !== null && months < 6 ? 30 : 60);
+            const lastTs = new Date(last.date + 'T12:00:00').getTime();
+            const nextDate = new Date(lastTs + intervalDays * 86400000);
+            const diffDays = Math.round((nextDate.getTime() - Date.now()) / 86400000);
+            const statusText = diffDays < 0
+                ? `retard de ${Math.abs(diffDays)} j`
+                : (diffDays === 0 ? "aujourd'hui" : `dans ${diffDays} j`);
+            const prefix = last.isInitial ? 'Enregistrement initial' : `Dernière mesure le ${last.date}`;
+            el.textContent = `${prefix} • prochain contrôle vers le ${nextDate.toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' })} (${statusText}).`;
+        }
+
+        function renderGrowthHistory() {
+            const el = document.getElementById('growthHistoryList');
+            if (!el) return;
+            const sorted = [...(state.growthHistory || [])].sort((a, b) => b.date.localeCompare(a.date));
+            el.innerHTML = sorted.length ? sorted.map(g => `
+                <div class="rounded-2xl bg-[#FAF8F4] dark:bg-slate-800/70 px-3 py-2 flex items-center justify-between text-xs">
+                    <span class="font-semibold">${g.date}</span>
+                    <span class="font-bold text-sky-600 dark:text-sky-400">${g.weightKg ? g.weightKg + ' kg' : ''}${g.weightKg && g.heightCm ? ' • ' : ''}${g.heightCm ? g.heightCm + ' cm' : ''}</span>
+                </div>
+            `).join('') : '<p class="text-xs text-slate-400">Aucune mesure enregistrée.</p>';
         }
 
         function setSummaryPeriod(days) {
@@ -669,489 +1080,224 @@
             document.querySelectorAll('.period-btn').forEach(btn => {
                 const active = Number(btn.dataset.period) === days;
                 btn.className = active
-                    ? 'period-btn px-2 py-0.5 rounded-lg bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-2xs'
+                    ? 'period-btn px-2 py-0.5 rounded-lg bg-white dark:bg-slate-900 shadow-2xs text-slate-900 dark:text-white'
                     : 'period-btn px-2 py-0.5 rounded-lg text-slate-500';
             });
             renderWeeklySummary();
         }
 
         function renderWeeklySummary() {
-            const days = summaryPeriodDays || 7;
-            const since = Date.now() - days * 86400000;
-            const logsRange = (state.logs || []).filter(l => l.ts >= since);
-            const avgMilk = Math.round(logsRange.filter(l => l.type === 'bottle').reduce((s, l) => s + (Number(l.amount) || 0), 0) / days);
-            const avgSleepMin = Math.round(logsRange.filter(l => l.type === 'sleep' && l.endTs).reduce((s, l) => s + (l.endTs - l.ts) / 60000, 0) / days);
-            const avgDiapers = (logsRange.filter(l => l.type === 'diaper').length / days).toFixed(1);
-
+            const cutoff = Date.now() - summaryPeriodDays * 86400000;
+            const logs = (state.logs || []).filter(l => l.ts >= cutoff);
+            const avgMilk = Math.round(logs.filter(l => l.type === 'bottle').reduce((s, l) => s + (Number(l.amount) || 0), 0) / summaryPeriodDays);
+            const avgDiapers = (logs.filter(l => l.type === 'diaper').length / summaryPeriodDays).toFixed(1);
+            const sleepMin = Math.round(logs.filter(l => l.type === 'sleep' && l.endTs).reduce((s, l) => s + (l.endTs - l.ts), 0) / 60000 / summaryPeriodDays);
             document.getElementById('weeklySummary').innerHTML = `
-                <div class="p-2.5 rounded-2xl bg-[#FDF7E4] dark:bg-amber-950/30">
-                    <p class="text-[10px] text-slate-500">Lait / j (${days}j)</p>
-                    <p class="text-sm font-extrabold">${avgMilk} ml</p>
-                </div>
-                <div class="p-2.5 rounded-2xl bg-[#EEF1FC] dark:bg-indigo-950/30">
-                    <p class="text-[10px] text-slate-500">Sommeil / j (${days}j)</p>
-                    <p class="text-sm font-extrabold">${Math.floor(avgSleepMin / 60)}h${String(avgSleepMin % 60).padStart(2, '0')}</p>
-                </div>
-                <div class="p-2.5 rounded-2xl bg-[#EAF8F1] dark:bg-emerald-950/30">
-                    <p class="text-[10px] text-slate-500">Couches / j (${days}j)</p>
-                    <p class="text-sm font-extrabold">${avgDiapers}</p>
-                </div>
+                <div class="rounded-2xl bg-[#FAF8F4] dark:bg-slate-800/70 p-2.5"><p class="text-[10px] text-slate-500">Lait / j</p><p class="text-sm font-bold">${avgMilk} ml</p></div>
+                <div class="rounded-2xl bg-[#FAF8F4] dark:bg-slate-800/70 p-2.5"><p class="text-[10px] text-slate-500">Sommeil / j</p><p class="text-sm font-bold">${sleepMin} min</p></div>
+                <div class="rounded-2xl bg-[#FAF8F4] dark:bg-slate-800/70 p-2.5"><p class="text-[10px] text-slate-500">Couches / j</p><p class="text-sm font-bold">${avgDiapers}</p></div>
             `;
         }
 
-        function openGrowthModal() {
-            openModal(`
-                <h3 class="font-extrabold text-base mb-3">📏 Nouvelle mesure</h3>
-                <form onsubmit="submitGrowth(event)" class="space-y-3">
-                    <input id="gDate" type="date" required value="${new Date().toISOString().slice(0, 10)}" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-sm" />
-                    <div class="grid grid-cols-2 gap-2">
-                        <input id="gWeight" type="number" step="0.01" value="${state.profile.weightKg || ''}" placeholder="Poids (kg)" class="px-3.5 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-sm font-bold" />
-                        <input id="gHeight" type="number" step="0.1" value="${state.profile.heightCm || ''}" placeholder="Taille (cm)" class="px-3.5 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-sm font-bold" />
-                    </div>
-                    <div class="flex gap-2 pt-1">
-                        <button type="button" onclick="closeModal()" class="flex-1 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 font-bold text-sm">Annuler</button>
-                        <button type="submit" class="flex-1 py-2.5 rounded-2xl bg-sky-500 text-white font-bold text-sm">Enregistrer</button>
-                    </div>
-                </form>
-            `);
-        }
-
-        function submitGrowth(e) {
-            e.preventDefault();
-            const date = document.getElementById('gDate').value;
-            const w = document.getElementById('gWeight').value;
-            const h = document.getElementById('gHeight').value;
-            state.growthHistory.push({
-                id: crypto.randomUUID(),
-                date,
-                weightKg: w ? Number(w) : null,
-                heightCm: h ? Number(h) : null,
-                updatedAt: Date.now()
-            });
-            if (w) state.profile.weightKg = Number(w);
-            if (h) state.profile.heightCm = Number(h);
-            saveState();
-            closeModal();
-            renderAll();
-        }
-
         function renderCharts() {
-            const isDark = document.documentElement.classList.contains('dark');
-            const textColor = isDark ? '#CBD5E1' : '#475569';
-            const gridColor = isDark ? 'rgba(148,163,184,0.15)' : 'rgba(15,23,42,0.06)';
+            if (typeof Chart === 'undefined') return;
             const sex = state.profile.sex === 'boy' ? 'boy' : 'girl';
-            const labels = ['1m', '2m', '3m', '4m', '5m', '6m', '7m', '8m', '9m', '10m', '11m', '12m'];
+            const sorted = [...(state.growthHistory || [])].sort((a, b) => a.date.localeCompare(b.date) || ((a.updatedAt || 0) - (b.updatedAt || 0)));
+            const labels = sorted.map(g => g.date);
+            const weightPts = sorted.map(g => g.weightKg);
+            const heightPts = sorted.map(g => g.heightCm);
 
-            const wPts = Array(12).fill(null);
-            const hPts = Array(12).fill(null);
+            const wBadge = document.getElementById('weightRefBadge');
+            const hBadge = document.getElementById('heightRefBadge');
+            if (wBadge) wBadge.textContent = labels.length ? `Dates (${labels.length} pts)` : 'Repères 1m–12m';
+            if (hBadge) hBadge.textContent = labels.length ? `Dates (${labels.length} pts)` : 'Repères 1m–12m';
 
-            (state.growthHistory || []).forEach(m => {
-                const ts = new Date(m.date + 'T12:00:00').getTime();
-                const ageM = getAgeMonths(ts);
-                if (ageM === null) return;
-                const idx = Math.max(0, Math.min(11, Math.round(ageM) - 1));
-                if (m.weightKg) wPts[idx] = Number(m.weightKg);
-                if (m.heightCm) hPts[idx] = Number(m.heightCm);
-            });
-
-            const curAge = getAgeMonths();
-            if (curAge !== null) {
-                const idx = Math.max(0, Math.min(11, Math.round(curAge) - 1));
-                if (state.profile.weightKg && wPts[idx] === null) wPts[idx] = Number(state.profile.weightKg);
-                if (state.profile.heightCm && hPts[idx] === null) hPts[idx] = Number(state.profile.heightCm);
-            }
-
-            const baseOpts = {
-                responsive: true,
-                maintainAspectRatio: false,
-                scales: {
-                    x: { ticks: { color: textColor, font: { size: 10 } }, grid: { color: gridColor } },
-                    y: { ticks: { color: textColor, font: { size: 10 } }, grid: { color: gridColor } }
-                }
-            };
+            const isDark = document.documentElement.classList.contains('dark');
+            const gridColor = isDark ? 'rgba(148,163,184,0.14)' : 'rgba(15,23,42,0.08)';
+            const textColor = isDark ? '#CBD5E1' : '#475569';
 
             if (charts.weight) charts.weight.destroy();
             charts.weight = new Chart(document.getElementById('weightChart'), {
                 type: 'line',
                 data: {
-                    labels,
+                    labels: labels.length ? labels : ['M1', 'M3', 'M6', 'M9', 'M12'],
                     datasets: [
-                        { label: 'Ameli / Carnet (médiane)', data: AMELI_WEIGHT[sex], borderColor: '#94A3B8', borderDash: [5, 5], pointRadius: 0 },
-                        { label: state.profile.name || 'Bébé', data: wPts, borderColor: '#10B981', backgroundColor: '#10B981', spanGaps: true, pointRadius: 5 }
+                        {
+                            label: 'Bébé (kg)',
+                            data: weightPts.length ? weightPts : [null, null, null, null, null],
+                            borderColor: '#0EA5E9',
+                            backgroundColor: '#0EA5E9',
+                            tension: 0.25,
+                            pointRadius: 5,
+                            spanGaps: true
+                        },
+                        {
+                            label: 'Repère Ameli (kg)',
+                            data: labels.length ? labels.map((_, i) => AMELI_WEIGHT[sex][Math.min(i, 11)]) : [AMELI_WEIGHT[sex][0], AMELI_WEIGHT[sex][2], AMELI_WEIGHT[sex][5], AMELI_WEIGHT[sex][8], AMELI_WEIGHT[sex][11]],
+                            borderColor: '#94A3B8',
+                            borderDash: [5, 5],
+                            pointRadius: 0,
+                            fill: false
+                        }
                     ]
                 },
-                options: { ...baseOpts, plugins: { legend: { display: true, labels: { color: textColor, boxWidth: 10, font: { size: 10 } } } } }
+                options: { responsive: true, maintainAspectRatio: false, scales: { x: { ticks: { color: textColor }, grid: { color: gridColor } }, y: { ticks: { color: textColor }, grid: { color: gridColor } } } }
             });
 
             if (charts.height) charts.height.destroy();
             charts.height = new Chart(document.getElementById('heightChart'), {
                 type: 'line',
                 data: {
-                    labels,
+                    labels: labels.length ? labels : ['M1', 'M3', 'M6', 'M9', 'M12'],
                     datasets: [
-                        { label: 'Ameli / Carnet (médiane)', data: AMELI_HEIGHT[sex], borderColor: '#94A3B8', borderDash: [5, 5], pointRadius: 0 },
-                        { label: state.profile.name || 'Bébé', data: hPts, borderColor: '#3B82F6', backgroundColor: '#3B82F6', spanGaps: true, pointRadius: 5 }
+                        {
+                            label: 'Bébé (cm)',
+                            data: heightPts.length ? heightPts : [null, null, null, null, null],
+                            borderColor: '#10B981',
+                            backgroundColor: '#10B981',
+                            tension: 0.25,
+                            pointRadius: 5,
+                            spanGaps: true
+                        },
+                        {
+                            label: 'Repère Ameli (cm)',
+                            data: labels.length ? labels.map((_, i) => AMELI_HEIGHT[sex][Math.min(i, 11)]) : [AMELI_HEIGHT[sex][0], AMELI_HEIGHT[sex][2], AMELI_HEIGHT[sex][5], AMELI_HEIGHT[sex][8], AMELI_HEIGHT[sex][11]],
+                            borderColor: '#94A3B8',
+                            borderDash: [5, 5],
+                            pointRadius: 0,
+                            fill: false
+                        }
                     ]
                 },
-                options: { ...baseOpts, plugins: { legend: { display: true, labels: { color: textColor, boxWidth: 10, font: { size: 10 } } } } }
+                options: { responsive: true, maintainAspectRatio: false, scales: { x: { ticks: { color: textColor }, grid: { color: gridColor } }, y: { ticks: { color: textColor }, grid: { color: gridColor } } } }
             });
-        }
-
-        function openBottleModal() {
-            const presets = [30, 60, 90, 120, 150, 180, 210];
-            openModal(`
-                <h3 class="font-extrabold text-base mb-3">🍼 Biberon</h3>
-                <form onsubmit="submitBottle(event)" class="space-y-3">
-                    <div class="flex flex-wrap gap-1.5">
-                        ${presets.map(v => `<button type="button" onclick="document.getElementById('bAmount').value=${v}" class="px-3 py-1.5 rounded-xl bg-amber-50 dark:bg-amber-950 text-amber-800 dark:text-amber-200 text-xs font-bold">${v} ml</button>`).join('')}
-                    </div>
-                    <input id="bAmount" type="number" required min="5" max="400" value="120" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-sm font-bold" />
-                    <input id="bTime" type="datetime-local" value="${toDatetimeLocalValue()}" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-sm" />
-                    <input id="bNote" type="text" placeholder="Note (optionnel)" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-sm" />
-                    <div class="flex gap-2 pt-1">
-                        <button type="button" onclick="closeModal()" class="flex-1 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 font-bold text-sm">Annuler</button>
-                        <button type="submit" class="flex-1 py-2.5 rounded-2xl bg-amber-500 text-white font-bold text-sm">Enregistrer</button>
-                    </div>
-                </form>
-            `);
-        }
-        function submitBottle(e) {
-            e.preventDefault();
-            const amount = Number(document.getElementById('bAmount').value);
-            const id = crypto.randomUUID();
-            state.logs.push({
-                id,
-                type: 'bottle',
-                amount,
-                ts: new Date(document.getElementById('bTime').value).getTime(),
-                note: document.getElementById('bNote').value.trim(),
-                updatedAt: Date.now()
-            });
-            saveState();
-            closeModal();
-            renderAll();
-            showUndoToast(`Biberon ${amount} ml ajouté`, id);
-        }
-
-        function handleSleepAction() {
-            if (state.sleepStart) { stopSleepTimer(); return; }
-            openModal(`
-                <h3 class="font-extrabold text-base mb-3">😴 Sommeil</h3>
-                <form onsubmit="submitSleep(event)" class="space-y-3">
-                    <label class="block text-xs font-semibold text-slate-500">Début</label>
-                    <input id="sStart" type="datetime-local" required value="${toDatetimeLocalValue()}" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-sm" />
-                    <label class="block text-xs font-semibold text-slate-500">Fin (optionnel — vide = lancer le chrono)</label>
-                    <input id="sEnd" type="datetime-local" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-sm" />
-                    <div class="flex gap-2 pt-1">
-                        <button type="button" onclick="closeModal()" class="flex-1 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 font-bold text-sm">Annuler</button>
-                        <button type="submit" class="flex-1 py-2.5 rounded-2xl bg-indigo-500 text-white font-bold text-sm">Valider</button>
-                    </div>
-                </form>
-            `);
-        }
-        function submitSleep(e) {
-            e.preventDefault();
-            const startTs = new Date(document.getElementById('sStart').value).getTime();
-            const endVal = document.getElementById('sEnd').value;
-            if (!endVal) state.sleepStart = startTs;
-            else state.logs.push({ id: crypto.randomUUID(), type: 'sleep', ts: startTs, endTs: Math.max(startTs + 60000, new Date(endVal).getTime()), updatedAt: Date.now() });
-            saveState();
-            closeModal();
-            renderAll();
-        }
-        function stopSleepTimer() {
-            if (!state.sleepStart) return;
-            state.logs.push({ id: crypto.randomUUID(), type: 'sleep', ts: state.sleepStart, endTs: Date.now(), updatedAt: Date.now() });
-            state.sleepStart = null;
-            saveState();
-            renderAll();
-        }
-
-        function openDiaperModal() {
-            openModal(`
-                <h3 class="font-extrabold text-base mb-3">🧷 Couche</h3>
-                <form onsubmit="submitDiaper(event)" class="space-y-3">
-                    <select id="dKind" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-sm font-bold">
-                        <option value="Pipi">Pipi</option>
-                        <option value="Selle">Selle</option>
-                        <option value="Mixte">Mixte</option>
-                    </select>
-                    <input id="dTime" type="datetime-local" value="${toDatetimeLocalValue()}" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-sm" />
-                    <input id="dNote" type="text" placeholder="Note (optionnel)" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-sm" />
-                    <div class="flex gap-2 pt-1">
-                        <button type="button" onclick="closeModal()" class="flex-1 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 font-bold text-sm">Annuler</button>
-                        <button type="submit" class="flex-1 py-2.5 rounded-2xl bg-emerald-500 text-white font-bold text-sm">Enregistrer</button>
-                    </div>
-                </form>
-            `);
-        }
-        function submitDiaper(e) {
-            e.preventDefault();
-            const kind = document.getElementById('dKind').value;
-            const id = crypto.randomUUID();
-            state.logs.push({ id, type: 'diaper', kind, ts: new Date(document.getElementById('dTime').value).getTime(), note: document.getElementById('dNote').value.trim(), updatedAt: Date.now() });
-            saveState();
-            closeModal();
-            renderAll();
-            showUndoToast(`Couche ${kind} ajoutée`, id);
-        }
-
-        function openMedModal() {
-            const lastMed = [...(state.logs || [])].filter(l => l.type === 'med').sort((a, b) => b.ts - a.ts)[0];
-            const lastMedLabel = lastMed ? `Dernier soin : ${lastMed.name} à ${formatHM(lastMed.ts)}` : '';
-            openModal(`
-                <h3 class="font-extrabold text-base mb-1">💊 Médicament / Soin</h3>
-                ${lastMedLabel ? `<p class="text-[11px] text-rose-600 dark:text-rose-300 font-semibold mb-3">${lastMedLabel}</p>` : '<div class="mb-3"></div>'}
-                <form onsubmit="submitMed(event)" class="space-y-3">
-                    <div class="flex flex-wrap gap-1.5">
-                        ${MED_PRESETS.map(p => `<button type="button" onclick="document.getElementById('mName').value='${p}'" class="px-2.5 py-1.5 rounded-xl bg-rose-50 dark:bg-rose-950 text-rose-700 dark:text-rose-300 text-xs font-bold">${p}</button>`).join('')}
-                    </div>
-                    <input id="mName" type="text" required placeholder="Nom du médicament ou soin" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-sm font-bold" />
-                    <input id="mDose" type="text" placeholder="Dose (ex. 5 gouttes, 2.5 ml...)" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-sm" />
-                    <input id="mTime" type="datetime-local" value="${toDatetimeLocalValue()}" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-sm" />
-                    <input id="mNote" type="text" placeholder="Note / température" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-sm" />
-                    <div class="flex gap-2 pt-1">
-                        <button type="button" onclick="closeModal()" class="flex-1 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 font-bold text-sm">Annuler</button>
-                        <button type="submit" class="flex-1 py-2.5 rounded-2xl bg-rose-500 text-white font-bold text-sm">Enregistrer</button>
-                    </div>
-                </form>
-            `);
-        }
-        function submitMed(e) {
-            e.preventDefault();
-            const name = document.getElementById('mName').value.trim();
-            const id = crypto.randomUUID();
-            state.logs.push({ id, type: 'med', name, dose: document.getElementById('mDose').value.trim(), ts: new Date(document.getElementById('mTime').value).getTime(), note: document.getElementById('mNote').value.trim(), updatedAt: Date.now() });
-            saveState();
-            closeModal();
-            renderAll();
-            showUndoToast(`Soin ${name} ajouté`, id);
-        }
-
-        function openEditLogModal(id) {
-            const item = state.logs.find(l => l.id === id);
-            if (!item) return;
-            openModal(`
-                <h3 class="font-extrabold text-base mb-3">Modifier l'entrée</h3>
-                <form onsubmit="submitEditLog(event, '${id}')" class="space-y-3">
-                    <label class="block text-xs font-semibold text-slate-500">Début / Heure</label>
-                    <input id="eTime" type="datetime-local" value="${toDatetimeLocalValue(item.ts)}" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-sm" />
-                    ${item.type === 'sleep' ? `<label class="block text-xs font-semibold text-slate-500">Fin (optionnel)</label><input id="eEndTime" type="datetime-local" value="${item.endTs ? toDatetimeLocalValue(item.endTs) : ''}" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-sm" />` : ''}
-                    ${item.type === 'bottle' ? `<input id="eAmount" type="number" value="${item.amount || ''}" placeholder="Quantité (ml)" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-sm font-bold" />` : ''}
-                    ${item.type === 'med' ? `<input id="eName" type="text" value="${item.name || ''}" placeholder="Nom" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-sm font-bold" /><input id="eDose" type="text" value="${item.dose || ''}" placeholder="Dose" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-sm" />` : ''}
-                    ${item.type !== 'sleep' ? `<input id="eNote" type="text" value="${item.note || ''}" placeholder="Note" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-sm" />` : ''}
-                    <div class="flex gap-2 pt-1">
-                        <button type="button" onclick="deleteLog('${id}')" class="px-3.5 py-2.5 rounded-2xl bg-rose-100 text-rose-600 font-bold text-sm">Suppr.</button>
-                        <button type="submit" class="flex-1 py-2.5 rounded-2xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 font-bold text-sm">Enregistrer</button>
-                    </div>
-                </form>
-            `);
-        }
-        function submitEditLog(e, id) {
-            e.preventDefault();
-            const item = state.logs.find(l => l.id === id);
-            if (!item) return;
-            item.ts = new Date(document.getElementById('eTime').value).getTime();
-            if (item.type === 'sleep') {
-                const endVal = document.getElementById('eEndTime')?.value;
-                item.endTs = endVal ? Math.max(item.ts + 60000, new Date(endVal).getTime()) : null;
-            }
-            if (item.type === 'bottle') item.amount = Number(document.getElementById('eAmount').value);
-            if (item.type === 'med') { item.name = document.getElementById('eName').value.trim(); item.dose = document.getElementById('eDose').value.trim(); }
-            if (item.type !== 'sleep') item.note = document.getElementById('eNote').value.trim();
-            item.updatedAt = Date.now();
-            saveState();
-            closeModal();
-            renderAll();
-        }
-        function deleteLog(id) {
-            state.logs = state.logs.filter(l => l.id !== id);
-            saveState();
-            closeModal();
-            renderAll();
-        }
-
-        function openAppointmentsModal() {
-            const list = [...(state.appointments || [])].sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`));
-            openModal(`
-                <div class="flex items-center justify-between mb-3">
-                    <h3 class="font-extrabold text-base">📅 Rendez-vous</h3>
-                    <button type="button" onclick="openAppointmentModal()" class="px-3 py-1.5 rounded-xl bg-amber-500 text-white text-xs font-bold">+ Ajouter</button>
-                </div>
-                <div class="space-y-2 max-h-64 overflow-y-auto">
-                    ${list.length ? list.map(a => `
-                        <div class="flex items-center justify-between p-3 rounded-2xl bg-slate-50 dark:bg-slate-800">
-                            <div>
-                                <p class="text-xs font-bold">${a.title}</p>
-                                <p class="text-[11px] text-slate-500">${a.date} à ${a.time || '09:00'}${a.place ? ' • ' + a.place : ''}</p>
-                            </div>
-                            <button type="button" onclick="deleteAppointment('${a.id}')" class="text-xs text-rose-500 font-bold px-2 py-1">Suppr.</button>
-                        </div>
-                    `).join('') : '<p class="text-xs text-slate-400 text-center py-6">Aucun rendez-vous prévu.</p>'}
-                </div>
-                <button type="button" onclick="closeModal()" class="w-full mt-3 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 font-bold text-sm">Fermer</button>
-            `);
-        }
-        function openAppointmentModal() {
-            const today = new Date().toISOString().slice(0, 10);
-            openModal(`
-                <h3 class="font-extrabold text-base mb-3">📅 Nouveau rendez-vous</h3>
-                <form onsubmit="submitAppointment(event)" class="space-y-3">
-                    <input id="aTitle" type="text" required placeholder="Motif (ex. Pédiatre, Vaccin...)" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-sm font-bold" />
-                    <div class="grid grid-cols-2 gap-2">
-                        <input id="aDate" type="date" required value="${today}" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-sm" />
-                        <input id="aTime" type="time" value="10:00" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-sm" />
-                    </div>
-                    <input id="aPlace" type="text" placeholder="Lieu / médecin" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-sm" />
-                    <div class="flex gap-2 pt-1">
-                        <button type="button" onclick="closeModal()" class="flex-1 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 font-bold text-sm">Annuler</button>
-                        <button type="submit" class="flex-1 py-2.5 rounded-2xl bg-amber-500 text-white font-bold text-sm">Ajouter</button>
-                    </div>
-                </form>
-            `);
-        }
-        function submitAppointment(e) {
-            e.preventDefault();
-            state.appointments.push({ id: crypto.randomUUID(), title: document.getElementById('aTitle').value.trim(), date: document.getElementById('aDate').value, time: document.getElementById('aTime').value, place: document.getElementById('aPlace').value.trim(), updatedAt: Date.now() });
-            saveState();
-            closeModal();
-            renderAll();
-        }
-        function deleteAppointment(id) {
-            state.appointments = state.appointments.filter(a => a.id !== id);
-            saveState();
-            renderAppointmentsBanner();
-            openAppointmentsModal();
         }
 
         function openSettingsModal() {
-            const p = state.profile;
+            confirmResetPending = false;
             openModal(`
-                <h3 class="font-extrabold text-base mb-3">⚙️ Réglages & Synchro</h3>
-                <form onsubmit="submitSettings(event)" class="space-y-3">
+                <h3 class="font-display font-bold text-lg mb-3">⚙️ Réglages</h3>
+                <form onsubmit="saveSettings(event)" class="space-y-3">
+                    <input id="pName" type="text" value="${(state.profile.name || '').replace(/"/g, '&quot;')}" placeholder="Prénom" class="w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-transparent px-3.5 py-2.5 text-sm" />
                     <div class="grid grid-cols-2 gap-2">
-                        <input id="pName" type="text" value="${p.name || ''}" placeholder="Prénom bébé" class="px-3.5 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-sm font-bold" />
-                        <select id="pSex" class="px-3.5 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-sm font-bold">
-                            <option value="girl" ${p.sex === 'girl' ? 'selected' : ''}>Fille</option>
-                            <option value="boy" ${p.sex === 'boy' ? 'selected' : ''}>Garçon</option>
+                        <select id="pSex" class="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2.5 text-sm">
+                            <option value="girl" ${state.profile.sex === 'girl' ? 'selected' : ''}>Fille</option>
+                            <option value="boy" ${state.profile.sex === 'boy' ? 'selected' : ''}>Garçon</option>
                         </select>
+                        <input id="pBirth" type="date" value="${state.profile.birthDate || ''}" class="rounded-2xl border border-slate-200 dark:border-slate-700 bg-transparent px-3 py-2.5 text-sm" />
                     </div>
-                    <input id="pPhoto" type="url" value="${p.photoUrl || ''}" placeholder="URL photo portrait (optionnel)" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-sm" />
-                    <input id="pBirth" type="date" value="${p.birthDate || ''}" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-sm" />
                     <div class="grid grid-cols-2 gap-2">
-                        <input id="pWeight" type="number" step="0.01" value="${p.weightKg || ''}" placeholder="Poids (kg)" class="px-3.5 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-sm" />
-                        <input id="pHeight" type="number" step="0.1" value="${p.heightCm || ''}" placeholder="Taille (cm)" class="px-3.5 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-sm" />
+                        <input id="pWeight" type="number" step="0.05" value="${state.profile.weightKg || ''}" placeholder="Poids (kg)" class="rounded-2xl border border-slate-200 dark:border-slate-700 bg-transparent px-3 py-2.5 text-sm" />
+                        <input id="pHeight" type="number" step="0.5" value="${state.profile.heightCm || ''}" placeholder="Taille (cm)" class="rounded-2xl border border-slate-200 dark:border-slate-700 bg-transparent px-3 py-2.5 text-sm" />
                     </div>
-                    <div class="pt-2 border-t border-slate-200 dark:border-slate-800 space-y-2">
-                        <label class="block text-xs font-bold text-slate-600 dark:text-slate-300">Code famille (synchro 2 iPhones)</label>
-                        <input id="pFamilyCode" type="text" value="${state.familyCode || ''}" placeholder="Ex. NUAGE-2026" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-sm font-bold uppercase" />
-                    </div>
-                    <div class="flex gap-2 pt-1">
-                        <button type="button" onclick="exportJSON()" class="flex-1 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">📤 Exporter JSON</button>
-                        <label class="flex-1 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold text-center cursor-pointer">
-                            📥 Importer JSON
-                            <input type="file" accept=".json" onchange="importJSON(event)" class="hidden" />
-                        </label>
-                    </div>
-                    <div class="flex gap-2 pt-2">
-                        <button type="button" id="resetBtn" onclick="resetLocalData()" class="px-3 py-2.5 rounded-2xl bg-rose-100 text-rose-600 font-bold text-xs">Réinitialiser</button>
-                        <button type="button" onclick="closeModal()" class="flex-1 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 font-bold text-sm">Fermer</button>
-                        <button type="submit" class="flex-1 py-2.5 rounded-2xl bg-sky-500 text-white font-bold text-sm">Enregistrer</button>
-                    </div>
+                    <input id="pPhoto" type="url" value="${(state.profile.photoUrl || '').replace(/"/g, '&quot;')}" placeholder="URL photo portrait (optionnel)" class="w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-transparent px-3.5 py-2.5 text-sm" />
+                    <input id="pFamilyCode" type="text" value="${(state.familyCode || '').replace(/"/g, '&quot;')}" placeholder="Code famille (synchro cloud)" class="w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-transparent px-3.5 py-2.5 text-sm" />
+                    <button type="submit" class="w-full py-2.5 rounded-2xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-bold">Enregistrer</button>
                 </form>
+
+                <div class="grid grid-cols-2 gap-2 mt-4 pt-3 border-t border-slate-200 dark:border-slate-800">
+                    <button type="button" onclick="exportDataJson()" class="py-2 rounded-2xl bg-sky-50 dark:bg-sky-950/50 text-sky-700 dark:text-sky-300 text-xs font-bold">📤 Exporter JSON</button>
+                    <label class="py-2 rounded-2xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 text-xs font-bold text-center cursor-pointer">
+                        📥 Importer JSON
+                        <input type="file" accept="application/json" onchange="importDataJson(event)" class="hidden" />
+                    </label>
+                </div>
+
+                <div class="flex gap-2 mt-2">
+                    <button type="button" onclick="handleBackupRestore()" class="flex-1 py-2 rounded-2xl bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 text-xs font-bold">♻️ Backup auto</button>
+                    <button type="button" id="resetBtn" onclick="resetLocalData()" class="flex-1 py-2 rounded-2xl bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 text-xs font-bold">Réinitialiser</button>
+                </div>
+                <p id="settingsMsg" class="text-xs text-center text-slate-500 mt-2"></p>
             `);
         }
-        function submitSettings(e) {
+
+        function saveSettings(e) {
             e.preventDefault();
-            const newWeight = document.getElementById('pWeight').value;
-            const newHeight = document.getElementById('pHeight').value;
-            state.profile = {
-                name: document.getElementById('pName').value.trim() || 'Bébé',
-                sex: document.getElementById('pSex').value,
-                photoUrl: document.getElementById('pPhoto').value.trim(),
-                birthDate: document.getElementById('pBirth').value,
-                weightKg: newWeight ? Number(newWeight) : '',
-                heightCm: newHeight ? Number(newHeight) : ''
-            };
-            const code = document.getElementById('pFamilyCode').value.trim().toUpperCase();
-            const codeChanged = code !== state.familyCode;
-            state.familyCode = code;
+            state.profile.name = document.getElementById('pName').value.trim() || 'Rosalia';
+            state.profile.sex = document.getElementById('pSex').value;
+            state.profile.birthDate = document.getElementById('pBirth').value;
+            state.profile.weightKg = document.getElementById('pWeight').value.trim();
+            state.profile.heightCm = document.getElementById('pHeight').value.trim();
+            state.profile.photoUrl = sanitizePhotoUrl(document.getElementById('pPhoto').value);
+            state.familyCode = document.getElementById('pFamilyCode').value.trim();
+            ensureInitialGrowthEntry();
             saveState(true);
-            if (codeChanged) initFirebaseSync();
-            closeModal();
-            renderAll();
-        }
-        function resetLocalData() {
-            if (!confirmResetPending) {
-                confirmResetPending = true;
-                const btn = document.getElementById('resetBtn');
-                if (btn) {
-                    btn.textContent = 'Confirmer ?';
-                    btn.className = 'px-3 py-2.5 rounded-2xl bg-rose-600 text-white font-bold text-xs';
-                }
-                setTimeout(() => { confirmResetPending = false; }, 4000);
-                return;
-            }
-            confirmResetPending = false;
-            state = defaultState();
-            saveLocalState();
             initFirebaseSync();
-            applyTheme();
             closeModal();
             renderAll();
         }
-        function exportJSON() {
+
+        function exportDataJson() {
             const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
-            a.download = `petit-nuage-${new Date().toISOString().slice(0, 10)}.json`;
+            a.download = `petit-nuage-${getLocalDayKey()}.json`;
             a.click();
             URL.revokeObjectURL(url);
         }
-        function importJSON(e) {
-            const file = e.target.files?.[0];
+
+        function importDataJson(e) {
+            const file = e.target.files && e.target.files[0];
             if (!file) return;
             const reader = new FileReader();
             reader.onload = () => {
                 try {
-                    const parsed = JSON.parse(reader.result);
-                    const base = defaultState();
-                    state = {
-                        ...base,
-                        ...parsed,
-                        profile: { ...base.profile, ...(parsed.profile || {}) },
-                        growthHistory: Array.isArray(parsed.growthHistory) ? parsed.growthHistory : [],
-                        logs: Array.isArray(parsed.logs) ? parsed.logs : [],
-                        appointments: Array.isArray(parsed.appointments) ? parsed.appointments : []
-                    };
-                    confirmResetPending = false;
+                    const data = JSON.parse(reader.result);
+                    state = { ...defaultState(), ...data };
                     saveState(true);
                     initFirebaseSync();
-                    applyTheme();
                     closeModal();
                     renderAll();
-                } catch {}
+                } catch {
+                    const msg = document.getElementById('settingsMsg');
+                    if (msg) msg.textContent = 'Fichier JSON invalide.';
+                }
             };
             reader.readAsText(file);
         }
 
+        function handleBackupRestore() {
+            const msg = document.getElementById('settingsMsg');
+            if (restoreBackupState()) {
+                if (msg) msg.textContent = 'Sauvegarde automatique restaurée.';
+            } else if (msg) {
+                msg.textContent = 'Aucune sauvegarde automatique trouvée.';
+            }
+        }
+
+        function resetLocalData() {
+            const btn = document.getElementById('resetBtn');
+            if (!confirmResetPending) {
+                confirmResetPending = true;
+                if (btn) btn.textContent = 'Confirmer ?';
+                return;
+            }
+            state = defaultState();
+            saveLocalState();
+            closeModal();
+            renderAll();
+        }
+
         function renderAll() {
+            applyTheme();
             renderHeader();
             renderAppointmentsBanner();
             updateSleepBanner();
             renderStats();
             renderLogs();
             if (!document.getElementById('tab-charts').classList.contains('hidden')) {
+                renderGrowthReminder();
                 renderWeeklySummary();
                 renderCharts();
+                renderGrowthHistory();
             }
         }
 
-        document.addEventListener('DOMContentLoaded', () => {
-            applyTheme();
-            initFirebaseSync();
+        window.addEventListener('DOMContentLoaded', () => {
+            ensureInitialGrowthEntry();
             renderAll();
+            initFirebaseSync();
         });
     </script>
 </body>
