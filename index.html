@@ -619,8 +619,10 @@
         }
 
         function isNightStart(ts) {
-            const h = new Date(ts).getHours();
-            return h >= 19.5 || h >= 20 || h < 6;
+            const d = new Date(ts);
+            const h = d.getHours();
+            const m = d.getMinutes();
+            return h > 19 || (h === 19 && m >= 30) || h < 6;
         }
 
         function handleAvatarError() {
@@ -1243,6 +1245,59 @@
             const ts = (timeEl && timeEl.value) ? new Date(timeEl.value).getTime() : Date.now();
             const note = noteEl ? noteEl.value.trim() : '';
             addLog({ type: 'diaper', kind, ts: ts || Date.now(), note });
+            closeModal();
+        }
+
+        function openMedModal() {
+            const todayKey = localDateKey();
+            const meds = (state.logs || []).filter(l => l.type === 'med').sort((a, b) => b.ts - a.ts);
+            const lastVitD = meds.find(l => (l.medName || '').toLowerCase().includes('vitamine d') && localDateKey(l.ts) === todayKey);
+            const lastDoli = meds.find(l => (l.medName || '').toLowerCase().includes('doliprane'));
+            const lastAny = meds[0];
+
+            let reminderHtml = '';
+            if (lastVitD || lastDoli || lastAny) {
+                const lines = [];
+                if (lastVitD) lines.push(`✅ Vitamine D donnée aujourd'hui à ${formatTime(lastVitD.ts)}`);
+                if (lastDoli) lines.push(`🕒 Dernier Doliprane : ${formatRelative(Date.now() - lastDoli.ts)} (${formatTime(lastDoli.ts)})`);
+                if (!lastVitD && !lastDoli && lastAny) lines.push(`🕒 Dernier soin : ${lastAny.medName} (${formatRelative(Date.now() - lastAny.ts)})`);
+                reminderHtml = `<div class="rounded-2xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200/70 dark:border-rose-900/50 px-3 py-2 text-[11px] font-semibold text-rose-800 dark:text-rose-200 space-y-0.5 mb-3">${lines.map(l => `<p>${l}</p>`).join('')}</div>`;
+            }
+
+            openModal(`
+                <div class="flex items-center justify-between mb-3">
+                    <h3 class="font-display font-bold text-lg">💊 Ajouter un soin</h3>
+                    <button type="button" onclick="closeModal()" class="text-slate-400 font-bold">✕</button>
+                </div>
+                ${reminderHtml}
+                <div class="space-y-3">
+                    <div class="flex flex-wrap gap-1.5">
+                        ${MED_PRESETS.map(p => `<button type="button" onclick="document.getElementById('medName').value='${p.replace(/'/g, "\\'")}'" class="px-2.5 py-1.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-200 text-xs font-bold">${p}</button>`).join('')}
+                    </div>
+                    <input id="medName" type="text" placeholder="Nom du soin ou médicament" class="w-full px-3.5 py-2.5 rounded-2xl bg-[#F7F4EF] dark:bg-slate-800 text-sm font-semibold" />
+                    <div class="grid grid-cols-2 gap-2">
+                        <input id="medTemp" type="number" step="0.1" inputmode="decimal" placeholder="Temp. °C (optionnel)" class="w-full px-3.5 py-2.5 rounded-2xl bg-[#F7F4EF] dark:bg-slate-800 text-sm" />
+                        <input id="medTime" type="datetime-local" value="${toLocalInputValue()}" class="w-full px-3 py-2.5 rounded-2xl bg-[#F7F4EF] dark:bg-slate-800 text-sm" />
+                    </div>
+                    <input id="medNote" type="text" placeholder="Note / dose (optionnel)" class="w-full px-3.5 py-2.5 rounded-2xl bg-[#F7F4EF] dark:bg-slate-800 text-sm" />
+                    <button type="button" onclick="saveMed()" class="w-full py-3 rounded-2xl bg-rose-500 text-white font-bold text-sm">Enregistrer le soin</button>
+                </div>
+            `);
+        }
+
+        function saveMed() {
+            const nameEl = document.getElementById('medName');
+            const tempEl = document.getElementById('medTemp');
+            const timeEl = document.getElementById('medTime');
+            const noteEl = document.getElementById('medNote');
+            let medName = nameEl ? nameEl.value.trim() : '';
+            const temp = tempEl ? tempEl.value.trim() : '';
+            const ts = (timeEl && timeEl.value) ? new Date(timeEl.value).getTime() : Date.now();
+            let note = noteEl ? noteEl.value.trim() : '';
+            if (!medName && !temp) return;
+            if (!medName && temp) medName = `Température ${temp}°C`;
+            else if (temp) note = [note, `${temp}°C`].filter(Boolean).join(' • ');
+            addLog({ type: 'med', medName, ts: ts || Date.now(), note });
             closeModal();
         }
 
