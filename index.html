@@ -424,12 +424,23 @@
                 .replace(/^\/+|\/+$/g, '');
             if (!cleanTopic) return Promise.resolve({ ok: false, reason: 'invalid' });
             const url = `https://ntfy.sh/${encodeURIComponent(cleanTopic)}`;
+
+            // Envoi POST standard (texte brut sans en-têtes custom pour éviter les pré-requêtes CORS)
             return fetch(url, {
                 method: 'POST',
                 body: message
             })
                 .then(res => ({ ok: res.ok, status: res.status, topic: cleanTopic }))
-                .catch(err => ({ ok: false, reason: err?.message || 'network', topic: cleanTopic }));
+                .catch(err => {
+                    // Fallback no-cors au cas où un bloqueur ou proxy empêche la lecture de la réponse
+                    return fetch(url, {
+                        method: 'POST',
+                        mode: 'no-cors',
+                        body: message
+                    })
+                        .then(() => ({ ok: true, status: 'opaque', topic: cleanTopic }))
+                        .catch(() => ({ ok: false, reason: err?.message || 'network', topic: cleanTopic }));
+                });
         }
 
         function showPartnerNotification(message) {
@@ -1613,7 +1624,10 @@
 
         function testNtfyNotification() {
             const topicInput = (document.getElementById('setNtfyTopic')?.value || '').trim();
-            if (topicInput) state.ntfyTopic = topicInput;
+            if (topicInput) {
+                state.ntfyTopic = topicInput;
+                saveLocalState();
+            }
             const msg = document.getElementById('settingsMsg');
             if (!state.ntfyTopic) {
                 if (msg) msg.textContent = 'Entre d’abord un sujet ntfy privé.';
@@ -1623,9 +1637,9 @@
             sendNtfyNotification(`Test Petit Nuage pour ${state.profile.name || 'Bébé'}`).then(res => {
                 if (!msg) return;
                 if (res.ok) {
-                    msg.textContent = `Test envoyé (${res.status}) sur "${res.topic}". Vérifie l’abonnement dans l’app ntfy.`;
+                    msg.textContent = `Test envoyé (${res.status}) sur "${res.topic}". Si rien n’apparaît dans l’app ntfy : vérifie Réglages iPhone → Notifications → ntfy.`;
                 } else {
-                    msg.textContent = `Échec ntfy (${res.status || res.reason}). Vérifie ta connexion ou un bloqueur.`;
+                    msg.textContent = `Échec ntfy (${res.status || res.reason}). Vérifie ta connexion, un VPN ou un bloqueur.`;
                 }
             });
         }
