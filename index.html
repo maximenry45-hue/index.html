@@ -233,10 +233,13 @@
             <div class="cloud-card rounded-3xl p-4 space-y-2">
                 <div class="flex items-center justify-between gap-2">
                     <h3 class="font-display font-bold text-sm">🩺 Résumé pédiatre</h3>
-                    <div class="flex bg-[#F3EFE8] dark:bg-slate-800 rounded-xl p-0.5 text-[11px] font-bold">
-                        <button type="button" data-period="7" onclick="setSummaryPeriod(7)" class="period-btn px-2 py-0.5 rounded-lg bg-white dark:bg-slate-900 shadow-2xs">7j</button>
-                        <button type="button" data-period="14" onclick="setSummaryPeriod(14)" class="period-btn px-2 py-0.5 rounded-lg text-slate-500">14j</button>
-                        <button type="button" data-period="30" onclick="setSummaryPeriod(30)" class="period-btn px-2 py-0.5 rounded-lg text-slate-500">30j</button>
+                    <div class="flex items-center gap-1.5">
+                        <button type="button" onclick="copyPediatricSummary()" class="px-2 py-0.5 rounded-lg bg-[#F3EFE8] dark:bg-slate-800 text-[11px] font-bold text-slate-700 dark:text-slate-200 active:scale-95 transition">📋 Copier</button>
+                        <div class="flex bg-[#F3EFE8] dark:bg-slate-800 rounded-xl p-0.5 text-[11px] font-bold">
+                            <button type="button" data-period="7" onclick="setSummaryPeriod(7)" class="period-btn px-2 py-0.5 rounded-lg bg-white dark:bg-slate-900 shadow-2xs">7j</button>
+                            <button type="button" data-period="14" onclick="setSummaryPeriod(14)" class="period-btn px-2 py-0.5 rounded-lg text-slate-500">14j</button>
+                            <button type="button" data-period="30" onclick="setSummaryPeriod(30)" class="period-btn px-2 py-0.5 rounded-lg text-slate-500">30j</button>
+                        </div>
                     </div>
                 </div>
                 <div id="weeklySummary" class="grid grid-cols-3 gap-2 text-center pt-1"></div>
@@ -944,17 +947,51 @@
             `;
         }
 
+        function copyPediatricSummary() {
+            const since = Date.now() - summaryPeriodDays * 86400000;
+            const recent = (state.logs || []).filter(l => l.ts >= since);
+            const avgMilk = Math.round(recent.filter(l => l.type === 'bottle').reduce((s, l) => s + Number(l.amount || 0), 0) / summaryPeriodDays);
+            const avgSleep = recent.filter(l => l.type === 'sleep' && l.endTs).reduce((s, l) => s + (l.endTs - l.ts), 0) / summaryPeriodDays;
+            const avgDiapers = (recent.filter(l => l.type === 'diaper').length / summaryPeriodDays).toFixed(1);
+            const text = [
+                `Résumé pédiatre — ${state.profile.name || 'Bébé'} (${summaryPeriodDays} derniers jours)`,
+                `• Lait : ${avgMilk} ml / jour`,
+                `• Sommeil : ${formatDurationShort(avgSleep)} / jour`,
+                `• Couches : ${avgDiapers} / jour`,
+                state.profile.weightKg ? `• Dernier poids : ${state.profile.weightKg} kg` : '',
+                state.profile.heightCm ? `• Dernière taille : ${state.profile.heightCm} cm` : ''
+            ].filter(Boolean).join('\n');
+
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand('copy');
+                showPartnerNotification('📋 Résumé pédiatre copié !');
+            } catch {
+                showPartnerNotification('Impossible de copier le résumé.');
+            }
+            document.body.removeChild(ta);
+        }
+
         function renderGrowthHistory() {
             const list = document.getElementById('growthHistoryList');
-            const rem = document.getElementById('growthReminderText');
+            const reminder = document.getElementById('growthReminderText');
             const items = [...(state.growthHistory || [])].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
 
-            if (items.length) {
-                const lastDate = new Date(items[0].date + 'T12:00:00');
-                const daysAgo = Math.max(0, Math.floor((Date.now() - lastDate.getTime()) / 86400000));
-                if (rem) rem.textContent = daysAgo === 0 ? 'Dernière mesure enregistrée aujourd\'hui.' : `Dernière mesure il y a ${daysAgo} jour${daysAgo > 1 ? 's' : ''}.`;
-            } else if (rem) {
-                rem.textContent = 'Ajoutez une mesure pour suivre l\'évolution de bébé.';
+            if (reminder) {
+                if (items.length && items[0].date) {
+                    const lastDate = new Date(items[0].date + 'T12:00:00');
+                    const daysAgo = Math.max(0, Math.floor((Date.now() - lastDate.getTime()) / 86400000));
+                    reminder.textContent = daysAgo === 0
+                        ? "Dernière mesure enregistrée aujourd'hui."
+                        : `Dernière mesure il y a ${daysAgo} jour${daysAgo > 1 ? 's' : ''}.`;
+                } else {
+                    reminder.textContent = 'Ajoutez une mesure pour planifier le prochain contrôle.';
+                }
             }
 
             if (!items.length) {
@@ -1192,44 +1229,20 @@
                 </div>
                 <div class="space-y-3">
                     <div class="grid grid-cols-3 gap-2">
-                        ${['Pipi', 'Caca', 'Les deux'].map(k => `<button type="button" onclick="addLog({type:'diaper', kind:'${k}', ts: Date.now()}); closeModal();" class="py-3 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200 text-xs font-bold">${k}</button>`).join('')}
+                        ${['Pipi', 'Caca', 'Les deux'].map(k => `<button type="button" onclick="saveDiaper('${k}')" class="py-3 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200 text-xs font-bold active:scale-95 transition">${k}</button>`).join('')}
                     </div>
+                    <input id="diaperTime" type="datetime-local" value="${toLocalInputValue()}" class="w-full px-3.5 py-2.5 rounded-2xl bg-[#F7F4EF] dark:bg-slate-800 text-sm" />
+                    <input id="diaperNote" type="text" placeholder="Note optionnelle (couleur, consistance…)" class="w-full px-3.5 py-2.5 rounded-2xl bg-[#F7F4EF] dark:bg-slate-800 text-sm" />
                 </div>
             `);
         }
 
-        function openMedModal() {
-            const todayKey = localDateKey();
-            const lastVitD = (state.logs || []).filter(l => l.type === 'med' && /vitamine\s*d/i.test(l.medName || '') && localDateKey(l.ts) === todayKey).sort((a, b) => b.ts - a.ts)[0];
-            const lastDoli = (state.logs || []).filter(l => l.type === 'med' && /doliprane/i.test(l.medName || '')).sort((a, b) => b.ts - a.ts)[0];
-            const hints = [];
-            if (lastVitD) hints.push(`✅ Vitamine D déjà donnée aujourd'hui à ${formatTime(lastVitD.ts)}`);
-            if (lastDoli) hints.push(`🕒 Dernier Doliprane ${formatRelative(Date.now() - lastDoli.ts)} (${formatTime(lastDoli.ts)})`);
-
-            openModal(`
-                <div class="flex items-center justify-between mb-3">
-                    <h3 class="font-display font-bold text-lg">💊 Ajouter un soin</h3>
-                    <button type="button" onclick="closeModal()" class="text-slate-400 font-bold">✕</button>
-                </div>
-                ${hints.length ? `<div class="mb-3 p-2.5 rounded-2xl bg-rose-50 dark:bg-rose-950/35 text-[11px] font-semibold text-rose-800 dark:text-rose-200 space-y-1">${hints.map(h => `<p>${h}</p>`).join('')}</div>` : ''}
-                <div class="flex flex-wrap gap-1.5 mb-3">
-                    ${MED_PRESETS.map(m => `<button type="button" onclick="document.getElementById('medName').value='${m}'" class="px-2.5 py-1 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-200 text-[11px] font-bold">${m}</button>`).join('')}
-                </div>
-                <div class="space-y-3">
-                    <input id="medName" type="text" placeholder="Nom du soin (ex: Vitamine D, Douche)" class="w-full px-3.5 py-2.5 rounded-2xl bg-[#F7F4EF] dark:bg-slate-800 text-sm" />
-                    <input id="medTime" type="datetime-local" value="${toLocalInputValue()}" class="w-full px-3.5 py-2.5 rounded-2xl bg-[#F7F4EF] dark:bg-slate-800 text-sm" />
-                    <input id="medNote" type="text" placeholder="Note / dose (optionnel)" class="w-full px-3.5 py-2.5 rounded-2xl bg-[#F7F4EF] dark:bg-slate-800 text-sm" />
-                    <button type="button" onclick="saveMed()" class="w-full py-3 rounded-2xl bg-rose-500 text-white font-bold text-sm">Enregistrer</button>
-                </div>
-            `);
-        }
-
-        function saveMed() {
-            const medName = document.getElementById('medName').value.trim();
-            if (!medName) return;
-            const ts = new Date(document.getElementById('medTime').value).getTime() || Date.now();
-            const note = document.getElementById('medNote').value.trim();
-            addLog({ type: 'med', medName, ts, note });
+        function saveDiaper(kind) {
+            const timeEl = document.getElementById('diaperTime');
+            const noteEl = document.getElementById('diaperNote');
+            const ts = (timeEl && timeEl.value) ? new Date(timeEl.value).getTime() : Date.now();
+            const note = noteEl ? noteEl.value.trim() : '';
+            addLog({ type: 'diaper', kind, ts: ts || Date.now(), note });
             closeModal();
         }
 
@@ -1447,11 +1460,60 @@
                     <input id="setDoctorPhone" type="tel" value="${p.doctorPhone || ''}" placeholder="Téléphone du médecin / pédiatre" class="w-full px-3.5 py-2.5 rounded-2xl bg-[#F7F4EF] dark:bg-slate-800 text-sm" />
                     <input id="setFamilyCode" type="text" value="${state.familyCode || ''}" placeholder="Code famille (synchro Firebase)" class="w-full px-3.5 py-2.5 rounded-2xl bg-[#F7F4EF] dark:bg-slate-800 text-sm" />
                     <button type="button" onclick="requestPartnerNotifications()" class="w-full py-2.5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 text-xs font-bold">🔔 Activer les notifications partenaire</button>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button type="button" onclick="exportDataJSON()" class="py-2.5 rounded-2xl bg-[#F3EFE8] dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200">⬇️ Export JSON</button>
+                        <label class="py-2.5 rounded-2xl bg-[#F3EFE8] dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 text-center cursor-pointer">
+                            ⬆️ Import JSON
+                            <input type="file" accept="application/json" class="hidden" onchange="importDataJSON(event)" />
+                        </label>
+                    </div>
                     <p id="settingsMsg" class="text-[11px] text-center text-slate-500"></p>
                     <button type="button" onclick="saveSettings()" class="w-full py-3 rounded-2xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 font-bold text-sm">Enregistrer</button>
                     <button type="button" onclick="resetLocalData()" class="w-full py-2 rounded-2xl text-rose-500 text-xs font-bold">Réinitialiser les données locales</button>
                 </div>
             `);
+        }
+
+        function exportDataJSON() {
+            try {
+                const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `petit-nuage-${localDateKey()}.json`;
+                a.click();
+                URL.revokeObjectURL(url);
+                const msg = document.getElementById('settingsMsg');
+                if (msg) msg.textContent = 'Sauvegarde JSON téléchargée !';
+            } catch {
+                const msg = document.getElementById('settingsMsg');
+                if (msg) msg.textContent = "Erreur lors de l'export JSON.";
+            }
+        }
+
+        function importDataJSON(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = e => {
+                try {
+                    const imported = JSON.parse(e.target.result);
+                    state = { ...defaultState(), ...imported };
+                    state.profile = { ...defaultState().profile, ...(imported.profile || {}) };
+                    state.growthHistory = Array.isArray(imported.growthHistory) ? imported.growthHistory : [];
+                    state.logs = Array.isArray(imported.logs) ? imported.logs : [];
+                    state.appointments = Array.isArray(imported.appointments) ? imported.appointments : [];
+                    saveState();
+                    renderAll();
+                    initFirebaseSync();
+                    const msg = document.getElementById('settingsMsg');
+                    if (msg) msg.textContent = 'Données importées avec succès !';
+                } catch {
+                    const msg = document.getElementById('settingsMsg');
+                    if (msg) msg.textContent = 'Fichier JSON invalide.';
+                }
+            };
+            reader.readAsText(file);
         }
 
         function saveSettings() {
