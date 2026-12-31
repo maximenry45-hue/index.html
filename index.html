@@ -4,6 +4,10 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
     <title>Petit Nuage — Suivi Bébé</title>
+    <link rel="manifest" href="manifest.json" />
+    <meta name="theme-color" content="#FDFBF7" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -53,7 +57,7 @@
 </head>
 <body class="min-h-screen transition-colors">
 
-    <!-- En-tête fidèle à la capture -->
+    <!-- En-tête -->
     <header class="sticky top-0 z-30 bg-[#FDFBF7]/95 dark:bg-[#0D131F]/95 backdrop-blur-md border-b border-stone-900/5 dark:border-white/5 safe-top">
         <div class="max-w-xl mx-auto px-4 pt-2 pb-3 space-y-3">
             <div class="flex items-center justify-between gap-2">
@@ -66,21 +70,22 @@
                         <div class="flex items-center gap-1.5">
                             <span id="babyNameDisplay" class="font-display font-bold text-xl leading-tight truncate">Rosalia</span>
                             <span id="syncDot" class="w-2 h-2 rounded-full bg-emerald-500 shrink-0" title="Synchro"></span>
-                            <span id="syncLabel" class="text-xs font-medium text-slate-500 dark:text-slate-400">Synchro OK</span>
+                            <span id="syncLabel" class="text-xs font-medium text-slate-500 dark:text-slate-400">Local</span>
                         </div>
                         <p id="headerAge" class="text-xs text-slate-500 dark:text-slate-400 truncate">5 kg • 58 cm</p>
                     </div>
                 </button>
 
                 <div class="flex items-center gap-2 shrink-0">
-                    <button type="button" onclick="toggleTheme()" class="w-11 h-11 rounded-full bg-white dark:bg-slate-800 border border-[#EFECE6] dark:border-slate-700 flex items-center justify-center text-amber-400 shadow-2xs" aria-label="Thème">
+                    <button type="button" onclick="toggleTheme()" class="w-10 h-10 rounded-full bg-white dark:bg-slate-800 border border-[#EFECE6] dark:border-slate-700 flex items-center justify-center text-amber-400 shadow-2xs" aria-label="Thème">
                         <span id="themeIcon">🌙</span>
                     </button>
-                    <button type="button" onclick="openSettingsModal()" class="w-11 h-11 rounded-full bg-white dark:bg-slate-800 border border-[#EFECE6] dark:border-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-200 shadow-2xs" aria-label="Réglages">⚙️</button>
+                    <button type="button" onclick="openEmergencyModal()" class="w-10 h-10 rounded-full bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-900/60 flex items-center justify-center text-base shadow-2xs" aria-label="Secours et médecin">🆘</button>
+                    <button type="button" onclick="openSettingsModal()" class="w-10 h-10 rounded-full bg-white dark:bg-slate-800 border border-[#EFECE6] dark:border-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-200 shadow-2xs" aria-label="Réglages">⚙️</button>
                 </div>
             </div>
 
-            <!-- 2 onglets comme sur la capture -->
+            <!-- 2 onglets -->
             <div class="grid grid-cols-2 gap-1 bg-[#F3EFE8] dark:bg-slate-800/90 p-1 rounded-2xl border border-[#EAE4DA] dark:border-slate-700">
                 <button type="button" id="tabBtn-dashboard" onclick="switchTab('dashboard')" class="py-2 rounded-xl text-xs font-bold bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-2xs flex items-center justify-center gap-1.5">🏠 <span>Accueil</span></button>
                 <button type="button" id="tabBtn-charts" onclick="switchTab('charts')" class="py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-400 flex items-center justify-center gap-1.5">📈 <span>Courbes</span></button>
@@ -120,7 +125,7 @@
             <!-- Bandeau sommeil en cours -->
             <div id="sleepBanner" class="hidden rounded-3xl p-4 bg-gradient-to-r from-indigo-500 to-sky-500 text-white flex items-center justify-between gap-3 shadow-md">
                 <div class="min-w-0">
-                    <p class="text-[11px] font-semibold uppercase tracking-wider text-white/80">Sommeil en cours</p>
+                    <p id="sleepBannerLabel" class="text-[11px] font-semibold uppercase tracking-wider text-white/80">Sommeil en cours</p>
                     <p id="sleepTimerDisplay" class="text-2xl font-display font-bold tabular-nums">00:00:00</p>
                 </div>
                 <button type="button" onclick="wakeUpBaby()" class="px-4 py-2 rounded-2xl bg-white text-indigo-700 font-bold text-xs shadow-xs shrink-0 active:scale-95 transition">Réveil</button>
@@ -132,12 +137,12 @@
                     <span class="text-2xl">🍼</span>
                     <span class="text-xs font-semibold text-slate-800 dark:text-amber-100">Biberon</span>
                 </button>
-                <button type="button" id="sleepActionBtn" onclick="handleSleepAction()" class="rounded-2xl bg-[#EEF2FF] dark:bg-indigo-950/35 border border-[#DCE4FF] dark:border-indigo-900/40 py-3.5 px-2 flex flex-col items-center gap-1.5 active:scale-95 transition">
+                <button type="button" id="sleepActionBtn" onclick="openSleepModal()" class="rounded-2xl bg-[#EEF2FF] dark:bg-indigo-950/35 border border-[#DCE4FF] dark:border-indigo-900/40 py-3.5 px-2 flex flex-col items-center gap-1.5 active:scale-95 transition">
                     <span id="sleepActionEmoji" class="text-2xl">😴</span>
                     <span id="sleepActionLabel" class="text-xs font-semibold text-slate-800 dark:text-indigo-100">Sommeil</span>
                 </button>
                 <button type="button" onclick="openDiaperModal()" class="rounded-2xl bg-[#EAF8F1] dark:bg-emerald-950/35 border border-[#CFECE0] dark:border-emerald-900/40 py-3.5 px-2 flex flex-col items-center gap-1.5 active:scale-95 transition">
-                    <span class="text-2xl">🧷</span>
+                    <span class="text-2xl">🩲</span>
                     <span class="text-xs font-semibold text-slate-800 dark:text-emerald-100">Couche</span>
                 </button>
                 <button type="button" onclick="openMedModal()" class="rounded-2xl bg-[#FDF0F3] dark:bg-rose-950/35 border border-[#F7DCE3] dark:border-rose-900/40 py-3.5 px-2 flex flex-col items-center gap-1.5 active:scale-95 transition">
@@ -168,14 +173,14 @@
                 </div>
             </div>
 
-            <!-- Prédiction sommeil -->
+            <!-- Prédiction sommeil + bouton rapide -->
             <div class="cloud-card rounded-3xl p-5 flex items-center justify-between gap-3">
-                <div>
+                <div class="min-w-0">
                     <h3 class="font-display font-bold text-lg text-slate-900 dark:text-white">Prédiction sommeil</h3>
                     <p id="sleepPredText" class="font-bold text-indigo-600 dark:text-indigo-400 mt-1">Fenêtre d'éveil estimée</p>
                     <p id="sleepPredSub" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Basée sur les dernières siestes enregistrées.</p>
                 </div>
-                <span class="text-2xl text-amber-400">🌙</span>
+                <button type="button" id="sleepCardQuickBtn" onclick="handleSleepAction()" class="px-3.5 py-2 rounded-2xl bg-indigo-600 text-white text-xs font-bold shrink-0 shadow-xs active:scale-95 transition">▶ Lancer</button>
             </div>
 
             <!-- Stats du jour -->
@@ -190,19 +195,28 @@
                 </div>
             </div>
 
-            <!-- Journal -->
+            <!-- Journal (journée en cours uniquement) -->
             <div class="cloud-card rounded-3xl p-4 space-y-3">
                 <div class="flex items-center justify-between gap-2">
-                    <h2 class="font-display font-bold text-base">📖 Journal</h2>
+                    <h2 class="font-display font-bold text-base">📖 Journal d'aujourd'hui</h2>
                     <div class="flex items-center gap-1 overflow-x-auto no-scrollbar">
                         <button type="button" data-filter="all" onclick="setFilter('all')" class="filter-btn px-2.5 py-1 rounded-xl text-xs font-bold bg-slate-900 text-white dark:bg-white dark:text-slate-900">Tout</button>
                         <button type="button" data-filter="bottle" onclick="setFilter('bottle')" class="filter-btn px-2.5 py-1 rounded-xl text-xs font-bold bg-[#F3EFE8] dark:bg-slate-800">🍼</button>
                         <button type="button" data-filter="sleep" onclick="setFilter('sleep')" class="filter-btn px-2.5 py-1 rounded-xl text-xs font-bold bg-[#F3EFE8] dark:bg-slate-800">😴</button>
-                        <button type="button" data-filter="diaper" onclick="setFilter('diaper')" class="filter-btn px-2.5 py-1 rounded-xl text-xs font-bold bg-[#F3EFE8] dark:bg-slate-800">🧷</button>
+                        <button type="button" data-filter="diaper" onclick="setFilter('diaper')" class="filter-btn px-2.5 py-1 rounded-xl text-xs font-bold bg-[#F3EFE8] dark:bg-slate-800">🩲</button>
                         <button type="button" data-filter="med" onclick="setFilter('med')" class="filter-btn px-2.5 py-1 rounded-xl text-xs font-bold bg-[#F3EFE8] dark:bg-slate-800">💊</button>
                     </div>
                 </div>
                 <div id="logsContainer" class="space-y-3"></div>
+            </div>
+
+            <!-- Carnet de suivi (résumé des journées passées) -->
+            <div class="cloud-card rounded-3xl p-4 space-y-3">
+                <div class="flex items-center justify-between">
+                    <h2 class="font-display font-bold text-base">📒 Carnet de suivi</h2>
+                    <span class="text-[11px] font-semibold text-slate-400">Journées passées</span>
+                </div>
+                <div id="logbookContainer" class="space-y-2.5"></div>
             </div>
         </section>
 
@@ -231,7 +245,7 @@
             <div class="cloud-card rounded-3xl p-4">
                 <div class="flex items-center justify-between mb-2">
                     <h3 class="font-display font-bold text-sm">Poids (Repères Ameli / Carnet)</h3>
-                    <span id="weightRefBadge" class="text-[11px] font-semibold text-slate-500">Évolution</span>
+                    <span id="weightRefBadge" class="text-[11px] font-semibold text-slate-500">Médiane</span>
                 </div>
                 <div class="h-56"><canvas id="weightChart"></canvas></div>
             </div>
@@ -239,7 +253,7 @@
             <div class="cloud-card rounded-3xl p-4">
                 <div class="flex items-center justify-between mb-2">
                     <h3 class="font-display font-bold text-sm">Taille (Repères Ameli / Carnet)</h3>
-                    <span id="heightRefBadge" class="text-[11px] font-semibold text-slate-500">Évolution</span>
+                    <span id="heightRefBadge" class="text-[11px] font-semibold text-slate-500">Médiane</span>
                 </div>
                 <div class="h-56"><canvas id="heightChart"></canvas></div>
             </div>
@@ -282,8 +296,8 @@
         };
 
         const MED_PRESETS = [
-            'Vitamine D', 'Doliprane', 'Sérum phy', 'Probiotiques',
-            'Coliques / Gaz', 'Crème change', 'Arnica', 'Homéopathie', 'Vitamine K'
+            'Vitamine D', 'Doliprane', 'Sérum phy', 'Lavage de nez', 'Douche / Bain',
+            'Probiotiques', 'Coliques / Gaz', 'Crème change', 'Arnica', 'Homéopathie', 'Vitamine K'
         ];
 
         const STORAGE_KEY = 'petit_nuage_v1';
@@ -304,6 +318,7 @@
         let knownLogIds = new Set();
         let knownGrowthIds = new Set();
         let knownApptIds = new Set();
+        let expandedLogbookDays = new Set();
 
         function defaultState() {
             return {
@@ -317,7 +332,8 @@
                     birthWeightKg: '3.2',
                     birthHeightCm: '49',
                     weightKg: '5',
-                    heightCm: '58'
+                    heightCm: '58',
+                    doctorPhone: ''
                 },
                 growthHistory: [],
                 sleepStart: null,
@@ -331,7 +347,10 @@
             try {
                 const raw = localStorage.getItem(STORAGE_KEY);
                 const parsed = raw ? { ...defaultState(), ...JSON.parse(raw) } : defaultState();
+                parsed.profile = { ...defaultState().profile, ...(parsed.profile || {}) };
                 parsed.growthHistory = Array.isArray(parsed.growthHistory) ? parsed.growthHistory : [];
+                parsed.logs = Array.isArray(parsed.logs) ? parsed.logs : [];
+                parsed.appointments = Array.isArray(parsed.appointments) ? parsed.appointments : [];
                 return parsed;
             } catch {
                 return defaultState();
@@ -346,24 +365,9 @@
             } catch {}
         }
 
-        function restoreBackupState() {
-            try {
-                const raw = localStorage.getItem(BACKUP_KEY);
-                if (!raw) return false;
-                state = { ...defaultState(), ...JSON.parse(raw) };
-                saveLocalState();
-                renderAll();
-                return true;
-            } catch {
-                return false;
-            }
-        }
-
         function mergeById(localArr = [], remoteArr = []) {
             const map = new Map();
-            localArr.forEach(item => {
-                if (item && item.id) map.set(item.id, item);
-            });
+            localArr.forEach(item => { if (item && item.id) map.set(item.id, item); });
             remoteArr.forEach(item => {
                 if (!item || !item.id) return;
                 const existing = map.get(item.id);
@@ -388,10 +392,10 @@
             dot.className = `w-2 h-2 rounded-full shrink-0 ${colors[status] || 'bg-slate-400'}`;
         }
 
-        function saveState(forceCloud = false) {
+        function saveState() {
             state.updatedAt = Date.now();
             saveLocalState();
-            if (db && state.familyCode && (forceCloud || true)) {
+            if (db && state.familyCode) {
                 setSyncStatus('syncing', 'Envoi…');
                 db.collection('families').doc(state.familyCode).set(state, { merge: true })
                     .then(() => setSyncStatus('ok', 'Synchro OK'))
@@ -415,14 +419,10 @@
                 text.textContent = message;
                 toast.classList.remove('hidden');
                 if (partnerToastTimer) clearTimeout(partnerToastTimer);
-                partnerToastTimer = setTimeout(() => {
-                    toast.classList.add('hidden');
-                }, 4500);
+                partnerToastTimer = setTimeout(() => toast.classList.add('hidden'), 4500);
             }
             if ('Notification' in window && Notification.permission === 'granted') {
-                try {
-                    new Notification('Petit Nuage', { body: message, tag: 'petit-nuage-sync' });
-                } catch {}
+                try { new Notification('Petit Nuage', { body: message, tag: 'petit-nuage-sync' }); } catch {}
             }
         }
 
@@ -467,14 +467,9 @@
                             const newLogs = remoteLogs.filter(l => l && l.id && !knownLogIds.has(l.id));
                             const newGrowth = remoteGrowth.filter(g => g && g.id && !knownGrowthIds.has(g.id));
                             const newAppts = remoteAppts.filter(a => a && a.id && !knownApptIds.has(a.id));
-
-                            if (newLogs.length) {
-                                showPartnerNotification(`✨ Nouveau : ${describeLog(newLogs[newLogs.length - 1])}`);
-                            } else if (newGrowth.length) {
-                                showPartnerNotification('✨ Nouvelle mesure de croissance ajoutée');
-                            } else if (newAppts.length) {
-                                showPartnerNotification(`✨ Nouveau RDV : ${newAppts[newAppts.length - 1].title || 'Rendez-vous'}`);
-                            }
+                            if (newLogs.length) showPartnerNotification(`✨ Nouveau : ${describeLog(newLogs[newLogs.length - 1])}`);
+                            else if (newGrowth.length) showPartnerNotification('✨ Nouvelle mesure de croissance ajoutée');
+                            else if (newAppts.length) showPartnerNotification(`✨ Nouveau RDV : ${newAppts[newAppts.length - 1].title || 'Rendez-vous'}`);
                         }
 
                         state.profile = { ...state.profile, ...(data.profile || {}) };
@@ -495,9 +490,7 @@
                         renderAll();
                     }
                     setSyncStatus('ok', 'Synchro OK');
-                }, () => {
-                    setSyncStatus('error', 'Erreur');
-                });
+                }, () => setSyncStatus('error', 'Erreur'));
             } catch {
                 setSyncStatus('error', 'Erreur');
             }
@@ -517,6 +510,46 @@
             if (!document.getElementById('tab-charts').classList.contains('hidden')) renderCharts();
         }
 
+        function localDateKey(ts = Date.now()) {
+            const d = new Date(ts);
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        }
+
+        function formatTime(ts) {
+            return new Date(ts).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+        }
+
+        function formatDuration(ms) {
+            const totalSec = Math.max(0, Math.floor(ms / 1000));
+            const h = Math.floor(totalSec / 3600);
+            const m = Math.floor((totalSec % 3600) / 60);
+            const s = totalSec % 60;
+            return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+        }
+
+        function formatDurationShort(ms) {
+            const totalMin = Math.max(0, Math.round(ms / 60000));
+            const h = Math.floor(totalMin / 60);
+            const m = totalMin % 60;
+            if (h === 0) return `${m} min`;
+            return m === 0 ? `${h}h` : `${h}h${String(m).padStart(2, '0')}`;
+        }
+
+        function formatRelative(ms) {
+            const min = Math.max(0, Math.floor(ms / 60000));
+            if (min < 1) return "à l'instant";
+            if (min < 60) return `il y a ${min} min`;
+            const h = Math.floor(min / 60);
+            const m = min % 60;
+            return m > 0 ? `il y a ${h}h${String(m).padStart(2, '0')}` : `il y a ${h}h`;
+        }
+
+        function toLocalInputValue(ts = Date.now()) {
+            const d = new Date(ts);
+            const pad = n => String(n).padStart(2, '0');
+            return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+        }
+
         function getAgeMonths(ts = Date.now()) {
             if (!state.profile.birthDate) return null;
             const birth = new Date(state.profile.birthDate + 'T00:00:00');
@@ -529,119 +562,62 @@
             const birth = new Date(state.profile.birthDate + 'T00:00:00');
             if (isNaN(birth)) return null;
             const diffDays = Math.max(0, Math.floor((ts - birth.getTime()) / (1000 * 60 * 60 * 24)));
-            if (diffDays < 31) {
-                return `${diffDays} ${diffDays > 1 ? 'jours' : 'jour'}`;
-            }
+            if (diffDays < 31) return `${diffDays} ${diffDays > 1 ? 'jours' : 'jour'}`;
             const months = Math.floor(diffDays / 30.4375);
             const remDays = Math.max(0, Math.round(diffDays - months * 30.4375));
-            if (months < 12) {
-                return remDays > 0 ? `${months} mois • ${remDays} j` : `${months} mois`;
-            }
+            if (months < 12) return remDays > 0 ? `${months} mois • ${remDays} j` : `${months} mois`;
             const years = Math.floor(months / 12);
             const remMonths = months % 12;
             return remMonths > 0 ? `${years} an${years > 1 ? 's' : ''} ${remMonths} mois` : `${years} an${years > 1 ? 's' : ''}`;
         }
 
-        function getAmeliRefForDate(series, dateStr) {
-            if (!Array.isArray(series) || !series.length) return null;
-            if (!state.profile.birthDate || !dateStr) return null;
-            const measureTs = new Date(dateStr + 'T12:00:00').getTime();
-            const ageM = getAgeMonths(measureTs);
-            if (ageM === null || isNaN(ageM)) return null;
-            const idx = Math.min(series.length - 1, Math.max(0, Math.round(ageM)));
-            return series[idx];
-        }
+        function getNapDurationRange(ageMonths) {
+            const recentNaps = (state.logs || [])
+                .filter(l => l.type === 'sleep' && l.endTs && l.endTs > l.ts)
+                .map(l => (l.endTs - l.ts) / 60000)
+                .filter(m => m >= 15 && m <= 240)
+                .slice(-10);
 
-        function getCarnetBandSeries(series, agesMonths, factorLow = 0.86, factorHigh = 1.14) {
-            const sex = state.profile.sex === 'boy' ? 'boy' : 'girl';
-            const base = AMELI_WEIGHT === series
-                ? (AMELI_WEIGHT[sex] || AMELI_WEIGHT.girl)
-                : (AMELI_HEIGHT[sex] || AMELI_HEIGHT.girl);
-            return agesMonths.map(m => {
-                if (m === null || isNaN(m)) return null;
-                const idx = Math.min(base.length - 1, Math.max(0, Math.round(m)));
-                const ref = base[idx];
-                return {
-                    low: Number((ref * factorLow).toFixed(2)),
-                    high: Number((ref * factorHigh).toFixed(2))
-                };
-            });
-        }
-
-        function formatDuration(ms) {
-            const totalSec = Math.max(0, Math.floor(ms / 1000));
-            const h = Math.floor(totalSec / 3600);
-            const m = Math.floor((totalSec % 3600) / 60);
-            const s = totalSec % 60;
-            return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
-        }
-
-        function formatHM(ts) {
-            return new Date(ts).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
-        }
-
-        function getLocalDayKey(ts = Date.now()) {
-            const d = new Date(ts);
-            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-        }
-
-        function formatDayLabel(dayKey) {
-            if (dayKey === getLocalDayKey(Date.now())) return "Aujourd'hui";
-            if (dayKey === getLocalDayKey(Date.now() - 86400000)) return 'Hier';
-            return new Date(dayKey + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' });
-        }
-
-        function toDatetimeLocalValue(ts = Date.now()) {
-            const d = new Date(ts - new Date().getTimezoneOffset() * 60000);
-            return d.toISOString().slice(0, 16);
-        }
-
-        function getCurrentMeasurements() {
-            const sorted = [...(state.growthHistory || [])]
-                .filter(g => !g.isBirth)
-                .sort((a, b) => a.date.localeCompare(b.date) || ((a.updatedAt || 0) - (b.updatedAt || 0)));
-            const lastW = [...sorted].reverse().find(g => typeof g.weightKg === 'number' && !isNaN(g.weightKg) && g.weightKg > 0);
-            const lastH = [...sorted].reverse().find(g => typeof g.heightCm === 'number' && !isNaN(g.heightCm) && g.heightCm > 0);
-            return {
-                weightKg: lastW ? lastW.weightKg : (state.profile.weightKg || state.profile.birthWeightKg || ''),
-                heightCm: lastH ? lastH.heightCm : (state.profile.heightCm || state.profile.birthHeightCm || '')
-            };
-        }
-
-        function syncProfileFromLatestGrowth() {
-            const current = getCurrentMeasurements();
-            if (current.weightKg !== '') state.profile.weightKg = String(current.weightKg);
-            if (current.heightCm !== '') state.profile.heightCm = String(current.heightCm);
-        }
-
-        function ensureInitialGrowthEntry() {
-            const birthDate = state.profile.birthDate;
-            const bw = parseFloat(state.profile.birthWeightKg);
-            const bh = parseFloat(state.profile.birthHeightCm);
-            if (!birthDate || (isNaN(bw) && isNaN(bh))) return;
-            const exists = (state.growthHistory || []).some(g => g.id === 'growth_birth' || g.isBirth);
-            if (!exists) {
-                state.growthHistory.push({
-                    id: 'growth_birth',
-                    date: birthDate,
-                    weightKg: !isNaN(bw) && bw > 0 ? bw : null,
-                    heightCm: !isNaN(bh) && bh > 0 ? bh : null,
-                    isBirth: true,
-                    note: 'Naissance',
-                    updatedAt: Date.now()
-                });
+            if (recentNaps.length >= 2) {
+                const avg = recentNaps.reduce((s, m) => s + m, 0) / recentNaps.length;
+                const spread = Math.max(15, Math.min(35, avg * 0.25));
+                return { min: Math.max(15, Math.round(avg - spread)), max: Math.min(240, Math.round(avg + spread)), personalized: true, count: recentNaps.length };
             }
+            const m = ageMonths === null ? 3 : ageMonths;
+            if (m < 2) return { min: 45, max: 120, personalized: false };
+            if (m < 4) return { min: 45, max: 105, personalized: false };
+            if (m < 6) return { min: 40, max: 90, personalized: false };
+            if (m < 9) return { min: 45, max: 90, personalized: false };
+            return { min: 60, max: 120, personalized: false };
         }
 
-        function sanitizePhotoUrl(url) {
-            const trimmed = (url || '').trim();
-            if (!trimmed) return '';
-            try {
-                const parsed = new URL(trimmed);
-                return (parsed.protocol === 'https:' || parsed.protocol === 'http:') ? parsed.href : '';
-            } catch {
-                return '';
+        function getWakeWindowRange(ageMonths) {
+            const sleeps = (state.logs || [])
+                .filter(l => l.type === 'sleep' && l.endTs && l.endTs > l.ts)
+                .sort((a, b) => a.ts - b.ts);
+            const wakeMins = [];
+            for (let i = 1; i < sleeps.length; i++) {
+                const gap = (sleeps[i].ts - sleeps[i - 1].endTs) / 60000;
+                if (gap >= 20 && gap <= 360) wakeMins.push(gap);
             }
+            const recentWakes = wakeMins.slice(-10);
+            if (recentWakes.length >= 2) {
+                const avg = recentWakes.reduce((s, m) => s + m, 0) / recentWakes.length;
+                const spread = Math.max(15, Math.min(35, avg * 0.2));
+                return { min: Math.max(20, Math.round(avg - spread)), max: Math.min(360, Math.round(avg + spread)), personalized: true, count: recentWakes.length };
+            }
+            const m = ageMonths === null ? 3 : ageMonths;
+            if (m < 1) return { min: 45, max: 60, personalized: false };
+            if (m < 2) return { min: 60, max: 75, personalized: false };
+            if (m < 4) return { min: 75, max: 105, personalized: false };
+            if (m < 6) return { min: 90, max: 135, personalized: false };
+            if (m < 9) return { min: 120, max: 180, personalized: false };
+            return { min: 180, max: 240, personalized: false };
+        }
+
+        function isNightStart(ts) {
+            const h = new Date(ts).getHours();
+            return h >= 19.5 || h >= 20 || h < 6;
         }
 
         function handleAvatarError() {
@@ -652,233 +628,259 @@
         }
 
         function renderHeader() {
-            const babyName = (state.profile.name || 'Rosalia').trim() || 'Rosalia';
-            document.getElementById('babyNameDisplay').textContent = babyName;
+            document.getElementById('babyNameDisplay').textContent = state.profile.name || 'Bébé';
+            const parts = [];
+            const ageStr = formatAgeDetailed();
+            if (ageStr) parts.push(ageStr);
+            if (state.profile.weightKg) parts.push(`${state.profile.weightKg} kg`);
+            if (state.profile.heightCm) parts.push(`${state.profile.heightCm} cm`);
+            document.getElementById('headerAge').textContent = parts.join(' • ') || 'Touchez pour configurer';
+
             const img = document.getElementById('avatarImg');
             const emoji = document.getElementById('avatarEmoji');
-            const fallbackEmoji = state.profile.sex === 'boy' ? '👦' : '👶';
-            const safeUrl = sanitizePhotoUrl(state.profile.photoUrl);
-            if (safeUrl && img && emoji) {
-                img.src = safeUrl;
+            if (state.profile.photoUrl) {
+                img.src = state.profile.photoUrl;
                 img.classList.remove('hidden');
                 emoji.classList.add('hidden');
             } else {
-                handleAvatarError();
-                if (emoji) emoji.textContent = fallbackEmoji;
+                img.classList.add('hidden');
+                emoji.classList.remove('hidden');
+                emoji.textContent = state.profile.sex === 'boy' ? '👦' : '👶';
             }
-            const current = getCurrentMeasurements();
-            const parts = [];
-            const ageLabel = formatAgeDetailed();
-            if (ageLabel) parts.push(ageLabel);
-            if (current.weightKg) parts.push(`${current.weightKg} kg`);
-            if (current.heightCm) parts.push(`${current.heightCm} cm`);
-            document.getElementById('headerAge').textContent = parts.length ? parts.join(' • ') : 'Appuyez pour régler';
-        }
-
-        function switchTab(tab) {
-            ['dashboard', 'charts'].forEach(t => {
-                document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
-                const btn = document.getElementById(`tabBtn-${t}`);
-                btn.className = t === tab
-                    ? 'py-2 rounded-xl text-xs font-bold bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-2xs flex items-center justify-center gap-1.5'
-                    : 'py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-400 flex items-center justify-center gap-1.5';
-            });
-            if (tab === 'charts') {
-                ensureInitialGrowthEntry();
-                renderGrowthReminder();
-                renderWeeklySummary();
-                renderCharts();
-                renderGrowthHistory();
-            }
-        }
-
-        function openModal(html) {
-            document.getElementById('modalCard').innerHTML = html;
-            document.getElementById('modalBackdrop').classList.remove('hidden');
-        }
-        function closeModal() {
-            document.getElementById('modalBackdrop').classList.add('hidden');
-            document.getElementById('modalCard').innerHTML = '';
-        }
-        function closeModalOnBackdrop(e) {
-            if (e.target.id === 'modalBackdrop') closeModal();
-        }
-        document.addEventListener('keydown', e => {
-            if (e.key === 'Escape' && !document.getElementById('modalBackdrop').classList.contains('hidden')) closeModal();
-        });
-
-        function showUndoToast(label, logId) {
-            lastAddedLogId = logId;
-            const toast = document.getElementById('undoToast');
-            const text = document.getElementById('undoToastText');
-            if (!toast || !text) return;
-            text.textContent = label;
-            toast.classList.remove('hidden');
-            if (undoTimer) clearTimeout(undoTimer);
-            undoTimer = setTimeout(() => {
-                toast.classList.add('hidden');
-                lastAddedLogId = null;
-            }, 5000);
-        }
-
-        function undoLastLog() {
-            if (!lastAddedLogId) return;
-            state.logs = (state.logs || []).filter(l => l.id !== lastAddedLogId);
-            lastAddedLogId = null;
-            if (undoTimer) { clearTimeout(undoTimer); undoTimer = null; }
-            document.getElementById('undoToast').classList.add('hidden');
-            saveState();
-            renderAll();
         }
 
         function renderAppointmentsBanner() {
             const el = document.getElementById('nextApptText');
-            const now = new Date();
-            const upcoming = [...(state.appointments || [])]
-                .map(a => ({ ...a, dt: new Date(`${a.date}T${a.time || '09:00'}`) }))
-                .filter(a => !isNaN(a.dt) && a.dt >= new Date(now.getFullYear(), now.getMonth(), now.getDate()))
-                .sort((a, b) => a.dt - b.dt);
+            const now = Date.now();
+            const upcoming = (state.appointments || [])
+                .filter(a => new Date(a.date + 'T' + (a.time || '09:00')).getTime() >= now - 3600000)
+                .sort((a, b) => new Date(a.date + 'T' + (a.time || '09:00')) - new Date(b.date + 'T' + (b.time || '09:00')));
             if (!upcoming.length) {
                 el.textContent = 'Aucun rendez-vous prévu';
                 return;
             }
             const next = upcoming[0];
-            const dateLabel = next.dt.toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' });
-            el.textContent = `${next.title} • le ${dateLabel} à ${next.time || '09:00'}`;
+            const dateLabel = new Date(next.date + 'T00:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+            el.textContent = `${dateLabel}${next.time ? ' à ' + next.time : ''} — ${next.title}`;
         }
 
-        function updateSleepBanner() {
+        function updateSleepUI() {
             const banner = document.getElementById('sleepBanner');
-            const btnLabel = document.getElementById('sleepActionLabel');
-            const btnEmoji = document.getElementById('sleepActionEmoji');
-            const display = document.getElementById('sleepTimerDisplay');
+            const bannerLabel = document.getElementById('sleepBannerLabel');
+            const emoji = document.getElementById('sleepActionEmoji');
+            const label = document.getElementById('sleepActionLabel');
+            const predText = document.getElementById('sleepPredText');
+            const predSub = document.getElementById('sleepPredSub');
+            const quickBtn = document.getElementById('sleepCardQuickBtn');
+            const ageM = getAgeMonths();
+
             if (sleepInterval) { clearInterval(sleepInterval); sleepInterval = null; }
+
             if (state.sleepStart) {
+                const night = isNightStart(state.sleepStart);
                 banner.classList.remove('hidden');
-                btnLabel.textContent = 'Réveil';
-                if (btnEmoji) btnEmoji.textContent = '🥱';
-                const tick = () => { display.textContent = formatDuration(Date.now() - state.sleepStart); };
+                bannerLabel.textContent = night ? '🌙 Nuit en cours' : '😴 Sieste en cours';
+                emoji.textContent = '😴';
+                label.textContent = 'Sommeil';
+                if (quickBtn) {
+                    quickBtn.textContent = '⏹ Réveil';
+                    quickBtn.className = 'px-3.5 py-2 rounded-2xl bg-rose-500 text-white text-xs font-bold shrink-0 shadow-xs active:scale-95 transition';
+                }
+
+                const tick = () => {
+                    document.getElementById('sleepTimerDisplay').textContent = formatDuration(Date.now() - state.sleepStart);
+                };
                 tick();
                 sleepInterval = setInterval(tick, 1000);
+
+                if (night) {
+                    predText.textContent = '🌙 Nuit en cours';
+                    predSub.textContent = `Endormi(e) à ${formatTime(state.sleepStart)}. Bonne nuit !`;
+                } else {
+                    const nap = getNapDurationRange(ageM);
+                    const minTs = state.sleepStart + nap.min * 60000;
+                    const maxTs = state.sleepStart + nap.max * 60000;
+                    predText.textContent = `Réveil estimé : ${formatTime(minTs)} – ${formatTime(maxTs)}`;
+                    predSub.textContent = nap.personalized
+                        ? `Affiné selon vos ${nap.count} dernières siestes.`
+                        : 'Repère indicatif selon l\'âge de bébé.';
+                }
             } else {
                 banner.classList.add('hidden');
-                btnLabel.textContent = 'Sommeil';
-                if (btnEmoji) btnEmoji.textContent = '😴';
+                emoji.textContent = '😴';
+                label.textContent = 'Sommeil';
+                if (quickBtn) {
+                    quickBtn.textContent = '▶ Lancer';
+                    quickBtn.className = 'px-3.5 py-2 rounded-2xl bg-indigo-600 text-white text-xs font-bold shrink-0 shadow-xs active:scale-95 transition';
+                }
+
+                const lastSleep = (state.logs || [])
+                    .filter(l => l.type === 'sleep' && l.endTs)
+                    .sort((a, b) => b.endTs - a.endTs)[0];
+
+                if (lastSleep) {
+                    const ww = getWakeWindowRange(ageM);
+                    const minTs = lastSleep.endTs + ww.min * 60000;
+                    const maxTs = lastSleep.endTs + ww.max * 60000;
+                    predText.textContent = `Prochain dodo : ${formatTime(minTs)} – ${formatTime(maxTs)}`;
+                    predSub.textContent = ww.personalized
+                        ? `Réveillé(e) à ${formatTime(lastSleep.endTs)} • affiné sur ${ww.count} cycles.`
+                        : `Réveillé(e) à ${formatTime(lastSleep.endTs)} • fenêtre estimée par âge.`;
+                } else {
+                    predText.textContent = 'Fenêtre d\'éveil estimée';
+                    predSub.textContent = 'Enregistrez un premier sommeil pour affiner la prédiction.';
+                }
             }
         }
 
-        function handleSleepAction() {
-            if (state.sleepStart) wakeUpBaby();
-            else openSleepModal();
-        }
-
-        function wakeUpBaby() {
-            if (!state.sleepStart) return;
-            const id = 'log_' + Date.now();
-            state.logs.push({
-                id,
-                type: 'sleep',
-                ts: state.sleepStart,
-                endTs: Date.now(),
-                note: '',
-                updatedAt: Date.now()
-            });
-            state.sleepStart = null;
-            saveState();
-            renderAll();
-            showUndoToast('Sommeil terminé', id);
-        }
-
-        function getWakeWindowRange(ageMonths) {
-            if (ageMonths === null || isNaN(ageMonths)) return { min: 75, max: 105, label: 'Repère moyen' };
-            if (ageMonths < 1) return { min: 45, max: 60, label: '0–1 mois' };
-            if (ageMonths < 2) return { min: 60, max: 75, label: '1–2 mois' };
-            if (ageMonths < 3) return { min: 75, max: 90, label: '2–3 mois' };
-            if (ageMonths < 4) return { min: 75, max: 105, label: '3–4 mois' };
-            if (ageMonths < 6) return { min: 105, max: 150, label: '4–6 mois' };
-            if (ageMonths < 8) return { min: 135, max: 180, label: '6–8 mois' };
-            if (ageMonths < 10) return { min: 150, max: 210, label: '8–10 mois' };
-            if (ageMonths < 12) return { min: 180, max: 240, label: '10–12 mois' };
-            if (ageMonths < 18) return { min: 240, max: 360, label: '12–18 mois' };
-            return { min: 270, max: 360, label: '18 mois+' };
-        }
-
-        function formatWakeMinutes(mins) {
-            if (mins < 60) return `${mins} min`;
-            const h = Math.floor(mins / 60);
-            const m = mins % 60;
-            return m > 0 ? `${h}h${String(m).padStart(2, '0')}` : `${h}h`;
-        }
-
         function renderStats() {
-            const dayTs = new Date().setHours(0, 0, 0, 0);
-            const todayLogs = (state.logs || []).filter(l => l.ts >= dayTs);
-            const milkToday = todayLogs.filter(l => l.type === 'bottle').reduce((s, l) => s + (Number(l.amount) || 0), 0);
-            const diapersToday = todayLogs.filter(l => l.type === 'diaper').length;
+            const todayKey = localDateKey();
+            const todayLogs = (state.logs || []).filter(l => localDateKey(l.ts) === todayKey);
 
-            let sleepMs = 0;
-            (state.logs || []).forEach(l => {
-                if (l.type === 'sleep' && l.endTs) {
-                    const s = Math.max(l.ts, dayTs);
-                    const e = Math.min(l.endTs, Date.now());
-                    if (e > s) sleepMs += (e - s);
-                }
-            });
-            if (state.sleepStart) sleepMs += Math.max(0, Date.now() - Math.max(state.sleepStart, dayTs));
-
-            const current = getCurrentMeasurements();
-            const weight = parseFloat(current.weightKg) || 5;
-            const goalMl = Math.round(weight * 150);
-            const pct = goalMl > 0 ? Math.min(100, Math.round((milkToday / goalMl) * 100)) : 0;
+            const milkToday = todayLogs.filter(l => l.type === 'bottle').reduce((s, l) => s + Number(l.amount || 0), 0);
+            const weight = parseFloat(state.profile.weightKg) || 5;
+            const goal = Math.round(weight * 150);
+            const pct = goal > 0 ? Math.min(100, Math.round((milkToday / goal) * 100)) : 0;
 
             document.getElementById('milkBasisText').textContent = `Basé sur ${weight} kg • repère indicatif`;
             document.getElementById('statMilkToday').textContent = `${milkToday} ml`;
             document.getElementById('milkProgressBar').style.width = `${pct}%`;
             document.getElementById('milkPctText').textContent = `${pct} % de l'objectif`;
-            document.getElementById('milkGoalText').textContent = `Objectif : ${goalMl} ml`;
+            document.getElementById('milkGoalText').textContent = `Objectif : ${goal} ml`;
 
-            const bottles = [...(state.logs || [])].filter(l => l.type === 'bottle').sort((a, b) => b.ts - a.ts);
-            if (bottles.length) {
-                const last = bottles[0];
-                const avg = Math.round(bottles.slice(0, 5).reduce((s, b) => s + (Number(b.amount) || 0), 0) / Math.min(5, bottles.length)) || 120;
-                const nextTs = last.ts + 3 * 3600 * 1000;
-                document.getElementById('statLastFeed').textContent = `Environ ${avg} ml vers ${formatHM(nextTs)} (dernier : ${last.amount || 0} ml à ${formatHM(last.ts)}).`;
+            const lastBottle = (state.logs || []).filter(l => l.type === 'bottle').sort((a, b) => b.ts - a.ts)[0];
+            if (lastBottle) {
+                const nextTs = lastBottle.ts + 3 * 3600000;
+                document.getElementById('statLastFeed').textContent = `Dernier : ${lastBottle.amount} ml à ${formatTime(lastBottle.ts)} • Prochain vers ${formatTime(nextTs)}`;
             } else {
-                document.getElementById('statLastFeed').textContent = "Aucun biberon enregistré aujourd'hui.";
+                document.getElementById('statLastFeed').textContent = 'Aucun biberon enregistré aujourd\'hui.';
             }
 
-            const sleepPredEl = document.getElementById('sleepPredText');
-            const sleepPredSubEl = document.getElementById('sleepPredSub');
-            const ageM = getAgeMonths();
-            const ww = getWakeWindowRange(ageM);
-            if (state.sleepStart) {
-                sleepPredEl.textContent = 'Bébé dort actuellement';
-                if (sleepPredSubEl) sleepPredSubEl.textContent = `Fenêtre conseillée (${ww.label}) : ${formatWakeMinutes(ww.min)} à ${formatWakeMinutes(ww.max)}.`;
-            } else {
-                const sleeps = [...(state.logs || [])].filter(l => l.type === 'sleep' && l.endTs).sort((a, b) => b.endTs - a.endTs);
-                if (sleeps.length) {
-                    const lastEnd = sleeps[0].endTs;
-                    const minTs = lastEnd + ww.min * 60 * 1000;
-                    const maxTs = lastEnd + ww.max * 60 * 1000;
-                    sleepPredEl.textContent = `Sieste entre ${formatHM(minTs)} et ${formatHM(maxTs)}`;
-                    if (sleepPredSubEl) sleepPredSubEl.textContent = `Fenêtre ${ww.label} (${formatWakeMinutes(ww.min)}–${formatWakeMinutes(ww.max)}) • observez les signes de fatigue.`;
-                } else {
-                    sleepPredEl.textContent = `Éveil : ${formatWakeMinutes(ww.min)} à ${formatWakeMinutes(ww.max)}`;
-                    if (sleepPredSubEl) sleepPredSubEl.textContent = `Repère indicatif (${ww.label}) — les signes de fatigue priment.`;
-                }
-            }
-
-            const sleepMin = Math.round(sleepMs / 60000);
-            document.getElementById('statSleep24h').textContent = sleepMin >= 60
-                ? `${Math.floor(sleepMin / 60)}h${String(sleepMin % 60).padStart(2, '0')}`
-                : `${sleepMin} min`;
-            document.getElementById('statDiapersToday').textContent = String(diapersToday);
+            const sleepMs = todayLogs.filter(l => l.type === 'sleep' && l.endTs && l.endTs > l.ts).reduce((s, l) => s + (l.endTs - l.ts), 0);
+            document.getElementById('statSleep24h').textContent = formatDurationShort(sleepMs);
+            document.getElementById('statDiapersToday').textContent = String(todayLogs.filter(l => l.type === 'diaper').length);
         }
 
-        function setFilter(filter) {
-            activeFilter = filter;
+        function renderLogRow(item) {
+            const icons = { bottle: '🍼', sleep: '😴', diaper: '🩲', med: '💊' };
+            const titles = {
+                bottle: `Biberon ${item.amount || 0} ml`,
+                sleep: item.endTs ? `Sommeil (${formatDurationShort(item.endTs - item.ts)})` : 'Sommeil en cours',
+                diaper: `Couche (${item.kind || 'Couche'})`,
+                med: item.medName || 'Soin'
+            };
+            const bg = {
+                bottle: 'bg-amber-50 dark:bg-amber-950/30',
+                sleep: 'bg-indigo-50 dark:bg-indigo-950/30',
+                diaper: 'bg-emerald-50 dark:bg-emerald-950/30',
+                med: 'bg-rose-50 dark:bg-rose-950/30'
+            };
+            const sub = [
+                item.type === 'sleep' && item.endTs ? `${formatTime(item.ts)} → ${formatTime(item.endTs)}` : formatTime(item.ts),
+                item.note ? item.note : ''
+            ].filter(Boolean).join(' • ');
+
+            return `
+                <div onclick="openEditLogModal('${item.id}')" class="cursor-pointer flex items-center justify-between gap-3 p-2.5 rounded-2xl ${bg[item.type] || 'bg-slate-50 dark:bg-slate-800/50'} active:scale-[0.99] transition">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <span class="text-lg shrink-0">${icons[item.type] || '•'}</span>
+                        <div class="min-w-0">
+                            <p class="text-xs font-bold text-slate-900 dark:text-white truncate">${titles[item.type] || 'Entrée'}</p>
+                            <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">${sub}</p>
+                        </div>
+                    </div>
+                    <span class="text-[11px] font-semibold text-slate-400 shrink-0">Modifier</span>
+                </div>
+            `;
+        }
+
+        function renderLogs() {
+            const container = document.getElementById('logsContainer');
+            const todayKey = localDateKey();
+            let list = (state.logs || [])
+                .filter(l => localDateKey(l.ts) === todayKey)
+                .sort((a, b) => b.ts - a.ts);
+            if (activeFilter !== 'all') list = list.filter(l => l.type === activeFilter);
+
+            if (!list.length) {
+                container.innerHTML = `<p class="text-xs text-slate-400 text-center py-4">Aucune entrée enregistrée aujourd'hui.</p>`;
+                return;
+            }
+
+            const totalMilk = list.filter(l => l.type === 'bottle').reduce((s, l) => s + Number(l.amount || 0), 0);
+            const totalSleep = list.filter(l => l.type === 'sleep' && l.endTs).reduce((s, l) => s + (l.endTs - l.ts), 0);
+            const totalDiapers = list.filter(l => l.type === 'diaper').length;
+            const summary = [
+                totalMilk > 0 ? `${totalMilk} ml` : null,
+                totalSleep > 0 ? formatDurationShort(totalSleep) : null,
+                totalDiapers > 0 ? `${totalDiapers} couche${totalDiapers > 1 ? 's' : ''}` : null
+            ].filter(Boolean).join(' • ');
+
+            container.innerHTML = `
+                <div class="flex items-center justify-between text-[11px] font-bold text-slate-500 dark:text-slate-400 px-1">
+                    <span>Aujourd'hui</span>
+                    <span>${summary}</span>
+                </div>
+                <div class="space-y-2">${list.map(renderLogRow).join('')}</div>
+            `;
+        }
+
+        function toggleLogbookDay(key) {
+            if (expandedLogbookDays.has(key)) expandedLogbookDays.delete(key);
+            else expandedLogbookDays.add(key);
+            renderLogbook();
+        }
+
+        function renderLogbook() {
+            const container = document.getElementById('logbookContainer');
+            if (!container) return;
+            const todayKey = localDateKey();
+            const groups = {};
+            (state.logs || []).forEach(l => {
+                const key = localDateKey(l.ts);
+                if (key === todayKey) return;
+                if (!groups[key]) groups[key] = [];
+                groups[key].push(l);
+            });
+
+            const keys = Object.keys(groups).sort((a, b) => b.localeCompare(a));
+            if (!keys.length) {
+                container.innerHTML = `<p class="text-xs text-slate-400 text-center py-3">Les résumés des journées terminées apparaîtront ici automatiquement.</p>`;
+                return;
+            }
+
+            const yest = new Date(); yest.setDate(yest.getDate() - 1);
+            const yestKey = localDateKey(yest.getTime());
+
+            container.innerHTML = keys.map(key => {
+                const items = groups[key].sort((a, b) => b.ts - a.ts);
+                const milk = items.filter(l => l.type === 'bottle').reduce((s, l) => s + Number(l.amount || 0), 0);
+                const sleep = items.filter(l => l.type === 'sleep' && l.endTs).reduce((s, l) => s + (l.endTs - l.ts), 0);
+                const diapers = items.filter(l => l.type === 'diaper').length;
+                const meds = items.filter(l => l.type === 'med').length;
+                const dateLabel = key === yestKey
+                    ? 'Hier'
+                    : new Date(key + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' });
+                const isOpen = expandedLogbookDays.has(key);
+
+                return `
+                    <div class="rounded-2xl border border-[#EFECE6] dark:border-slate-700/70 overflow-hidden">
+                        <button type="button" onclick="toggleLogbookDay('${key}')" class="w-full px-3.5 py-2.5 bg-[#FAF8F4] dark:bg-slate-800/70 flex items-center justify-between gap-2 text-left">
+                            <span class="text-xs font-bold text-slate-900 dark:text-white capitalize">${dateLabel}</span>
+                            <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-300 truncate">
+                                🍼 ${milk} ml • 😴 ${formatDurationShort(sleep)} • 🩲 ${diapers}${meds ? ` • 💊 ${meds}` : ''} ${isOpen ? '▲' : '▼'}
+                            </span>
+                        </button>
+                        ${isOpen ? `<div class="p-2.5 space-y-2 bg-white dark:bg-slate-900">${items.map(renderLogRow).join('')}</div>` : ''}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function setFilter(f) {
+            activeFilter = f;
             document.querySelectorAll('.filter-btn').forEach(btn => {
-                const active = btn.dataset.filter === filter;
+                const active = btn.dataset.filter === f;
                 btn.className = active
                     ? 'filter-btn px-2.5 py-1 rounded-xl text-xs font-bold bg-slate-900 text-white dark:bg-white dark:text-slate-900'
                     : 'filter-btn px-2.5 py-1 rounded-xl text-xs font-bold bg-[#F3EFE8] dark:bg-slate-800';
@@ -886,366 +888,25 @@
             renderLogs();
         }
 
-        function renderLogs() {
-            const container = document.getElementById('logsContainer');
-            if (!container) return;
-            const list = [...(state.logs || [])]
-                .filter(l => activeFilter === 'all' || l.type === activeFilter)
-                .sort((a, b) => b.ts - a.ts);
-            if (!list.length) {
-                container.innerHTML = '<p class="text-xs text-slate-400 text-center py-4">Aucune entrée pour le moment.</p>';
-                return;
+        function switchTab(tab) {
+            const isDash = tab === 'dashboard';
+            document.getElementById('tab-dashboard').classList.toggle('hidden', !isDash);
+            document.getElementById('tab-charts').classList.toggle('hidden', isDash);
+
+            const dashBtn = document.getElementById('tabBtn-dashboard');
+            const chartBtn = document.getElementById('tabBtn-charts');
+            dashBtn.className = isDash
+                ? 'py-2 rounded-xl text-xs font-bold bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-2xs flex items-center justify-center gap-1.5'
+                : 'py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-400 flex items-center justify-center gap-1.5';
+            chartBtn.className = !isDash
+                ? 'py-2 rounded-xl text-xs font-bold bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-2xs flex items-center justify-center gap-1.5'
+                : 'py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-400 flex items-center justify-center gap-1.5';
+
+            if (!isDash) {
+                renderCharts();
+                renderWeeklySummary();
+                renderGrowthHistory();
             }
-            const groups = new Map();
-            list.forEach(item => {
-                const key = getLocalDayKey(item.ts);
-                if (!groups.has(key)) groups.set(key, []);
-                groups.get(key).push(item);
-            });
-
-            const icons = { bottle: '🍼', sleep: '😴', diaper: '🧷', med: '💊' };
-            let html = '';
-            groups.forEach((items, dayKey) => {
-                const dayMilk = items.filter(i => i.type === 'bottle').reduce((s, i) => s + (Number(i.amount) || 0), 0);
-                html += `<div class="space-y-1.5">
-                    <div class="flex items-center justify-between text-[11px] font-bold text-slate-500 dark:text-slate-400 px-1">
-                        <span>${formatDayLabel(dayKey)}</span>
-                        ${dayMilk ? `<span>${dayMilk} ml</span>` : ''}
-                    </div>`;
-                html += items.map(item => {
-                    let detail = item.note || '';
-                    if (item.type === 'bottle') detail = `${item.amount || 0} ml${item.note ? ' • ' + item.note : ''}`;
-                    else if (item.type === 'sleep') {
-                        const dur = item.endTs ? formatDuration(item.endTs - item.ts) : 'en cours';
-                        detail = `${formatHM(item.ts)}${item.endTs ? ' → ' + formatHM(item.endTs) : ''} (${dur})`;
-                    } else if (item.type === 'diaper') detail = `${item.kind || 'Couche'}${item.note ? ' • ' + item.note : ''}`;
-                    else if (item.type === 'med') detail = `${item.medName || 'Soin'}${item.note ? ' • ' + item.note : ''}`;
-                    return `
-                        <div onclick="openEditLogModal('${item.id}')" class="cursor-pointer rounded-2xl bg-[#FAF8F4] dark:bg-slate-800/70 px-3 py-2.5 flex items-center justify-between gap-2">
-                            <div class="flex items-center gap-2.5 min-w-0">
-                                <span class="text-lg shrink-0">${icons[item.type] || '📝'}</span>
-                                <div class="min-w-0">
-                                    <p class="text-xs font-bold truncate">${detail || 'Entrée'}</p>
-                                    <p class="text-[11px] text-slate-400">${formatHM(item.ts)}</p>
-                                </div>
-                            </div>
-                            <button type="button" onclick="event.stopPropagation(); deleteLog('${item.id}');" class="text-slate-400 hover:text-rose-500 text-xs px-1.5 py-0.5">✕</button>
-                        </div>
-                    `;
-                }).join('');
-                html += '</div>';
-            });
-            container.innerHTML = html;
-        }
-
-        function openBottleModal() {
-            const presets = [30, 60, 90, 120, 150, 180, 210];
-            openModal(`
-                <h3 class="font-display font-bold text-lg mb-3">🍼 Biberon</h3>
-                <form onsubmit="saveBottle(event)" class="space-y-3">
-                    <div class="flex flex-wrap gap-1.5">
-                        ${presets.map(v => `<button type="button" onclick="document.getElementById('bAmount').value=${v}" class="px-2.5 py-1 rounded-xl bg-amber-100 dark:bg-amber-900/50 text-amber-950 dark:text-amber-200 text-xs font-bold">${v} ml</button>`).join('')}
-                    </div>
-                    <input id="bAmount" type="number" min="1" required value="120" class="w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-transparent px-3.5 py-2.5 text-sm" />
-                    <input id="bTime" type="datetime-local" required value="${toDatetimeLocalValue()}" class="w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-transparent px-3.5 py-2.5 text-sm" />
-                    <input id="bNote" type="text" placeholder="Note (optionnel)" class="w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-transparent px-3.5 py-2.5 text-sm" />
-                    <div class="flex gap-2 pt-1">
-                        <button type="button" onclick="closeModal()" class="flex-1 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">Annuler</button>
-                        <button type="submit" class="flex-1 py-2.5 rounded-2xl bg-amber-400 text-slate-950 text-xs font-bold">Enregistrer</button>
-                    </div>
-                </form>
-            `);
-        }
-
-        function saveBottle(e) {
-            e.preventDefault();
-            const amount = Number(document.getElementById('bAmount').value) || 0;
-            const ts = new Date(document.getElementById('bTime').value).getTime() || Date.now();
-            const note = document.getElementById('bNote').value.trim();
-            const id = 'log_' + Date.now();
-            state.logs.push({ id, type: 'bottle', amount, ts, note, updatedAt: Date.now() });
-            saveState();
-            closeModal();
-            renderAll();
-            showUndoToast(`Biberon ${amount} ml ajouté`, id);
-        }
-
-        function openSleepModal() {
-            openModal(`
-                <h3 class="font-display font-bold text-lg mb-3">😴 Sommeil</h3>
-                <form onsubmit="saveSleep(event)" class="space-y-3">
-                    <label class="block text-xs font-bold text-slate-500">Début
-                        <input id="sStart" type="datetime-local" required value="${toDatetimeLocalValue()}" class="mt-1 w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-transparent px-3.5 py-2.5 text-sm" />
-                    </label>
-                    <label class="block text-xs font-bold text-slate-500">Fin (laisser vide pour lancer le chrono)
-                        <input id="sEnd" type="datetime-local" class="mt-1 w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-transparent px-3.5 py-2.5 text-sm" />
-                    </label>
-                    <input id="sNote" type="text" placeholder="Note (optionnel)" class="w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-transparent px-3.5 py-2.5 text-sm" />
-                    <div class="flex gap-2 pt-1">
-                        <button type="button" onclick="closeModal()" class="flex-1 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">Annuler</button>
-                        <button type="submit" class="flex-1 py-2.5 rounded-2xl bg-indigo-500 text-white text-xs font-bold">Valider</button>
-                    </div>
-                </form>
-            `);
-        }
-
-        function saveSleep(e) {
-            e.preventDefault();
-            const startTs = new Date(document.getElementById('sStart').value).getTime() || Date.now();
-            const endRaw = document.getElementById('sEnd').value;
-            const note = document.getElementById('sNote').value.trim();
-            if (!endRaw) {
-                state.sleepStart = startTs;
-                saveState();
-                closeModal();
-                renderAll();
-                return;
-            }
-            let endTs = new Date(endRaw).getTime();
-            if (endTs < startTs) endTs += 86400000;
-            const id = 'log_' + Date.now();
-            state.logs.push({ id, type: 'sleep', ts: startTs, endTs, note, updatedAt: Date.now() });
-            saveState();
-            closeModal();
-            renderAll();
-            showUndoToast('Sommeil enregistré', id);
-        }
-
-        function openDiaperModal() {
-            openModal(`
-                <h3 class="font-display font-bold text-lg mb-3">🧷 Couche</h3>
-                <form onsubmit="saveDiaper(event)" class="space-y-3">
-                    <select id="dKind" class="w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2.5 text-sm">
-                        <option value="Pipi">Pipi</option>
-                        <option value="Selles">Selles</option>
-                        <option value="Mixte">Pipi + Selles</option>
-                    </select>
-                    <input id="dTime" type="datetime-local" required value="${toDatetimeLocalValue()}" class="w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-transparent px-3.5 py-2.5 text-sm" />
-                    <input id="dNote" type="text" placeholder="Note (optionnel)" class="w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-transparent px-3.5 py-2.5 text-sm" />
-                    <div class="flex gap-2 pt-1">
-                        <button type="button" onclick="closeModal()" class="flex-1 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">Annuler</button>
-                        <button type="submit" class="flex-1 py-2.5 rounded-2xl bg-emerald-500 text-white text-xs font-bold">Enregistrer</button>
-                    </div>
-                </form>
-            `);
-        }
-
-        function saveDiaper(e) {
-            e.preventDefault();
-            const kind = document.getElementById('dKind').value;
-            const ts = new Date(document.getElementById('dTime').value).getTime() || Date.now();
-            const note = document.getElementById('dNote').value.trim();
-            const id = 'log_' + Date.now();
-            state.logs.push({ id, type: 'diaper', kind, ts, note, updatedAt: Date.now() });
-            saveState();
-            closeModal();
-            renderAll();
-            showUndoToast(`Couche (${kind}) ajoutée`, id);
-        }
-
-        function openMedModal() {
-            const lastMed = [...(state.logs || [])].filter(l => l.type === 'med').sort((a, b) => b.ts - a.ts)[0];
-            const info = lastMed ? `<p class="text-xs text-rose-600 dark:text-rose-300 mb-2">Dernier soin : ${lastMed.medName || 'Soin'} à ${formatHM(lastMed.ts)}</p>` : '';
-            openModal(`
-                <h3 class="font-display font-bold text-lg mb-1">💊 Soin / Santé</h3>
-                ${info}
-                <form onsubmit="saveMed(event)" class="space-y-3">
-                    <div class="flex flex-wrap gap-1.5">
-                        ${MED_PRESETS.map(m => `<button type="button" onclick="document.getElementById('mName').value='${m}'" class="px-2.5 py-1 rounded-xl bg-rose-100 dark:bg-rose-900/50 text-rose-900 dark:text-rose-200 text-xs font-semibold">${m}</button>`).join('')}
-                    </div>
-                    <input id="mName" type="text" required placeholder="Nom du soin / médicament" class="w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-transparent px-3.5 py-2.5 text-sm" />
-                    <input id="mTime" type="datetime-local" required value="${toDatetimeLocalValue()}" class="w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-transparent px-3.5 py-2.5 text-sm" />
-                    <input id="mNote" type="text" placeholder="Dosage / note (optionnel)" class="w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-transparent px-3.5 py-2.5 text-sm" />
-                    <div class="flex gap-2 pt-1">
-                        <button type="button" onclick="closeModal()" class="flex-1 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">Annuler</button>
-                        <button type="submit" class="flex-1 py-2.5 rounded-2xl bg-rose-500 text-white text-xs font-bold">Enregistrer</button>
-                    </div>
-                </form>
-            `);
-        }
-
-        function saveMed(e) {
-            e.preventDefault();
-            const medName = document.getElementById('mName').value.trim();
-            const ts = new Date(document.getElementById('mTime').value).getTime() || Date.now();
-            const note = document.getElementById('mNote').value.trim();
-            const id = 'log_' + Date.now();
-            state.logs.push({ id, type: 'med', medName, ts, note, updatedAt: Date.now() });
-            saveState();
-            closeModal();
-            renderAll();
-            showUndoToast(`${medName} enregistré`, id);
-        }
-
-        function openEditLogModal(id) {
-            const item = (state.logs || []).find(l => l.id === id);
-            if (!item) return;
-            openModal(`
-                <h3 class="font-display font-bold text-lg mb-3">Modifier l'entrée</h3>
-                <form onsubmit="saveEditLog(event, '${id}')" class="space-y-3">
-                    <input id="eTime" type="datetime-local" required value="${toDatetimeLocalValue(item.ts)}" class="w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-transparent px-3.5 py-2.5 text-sm" />
-                    ${item.type === 'bottle' ? `<input id="eAmount" type="number" value="${item.amount || 0}" class="w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-transparent px-3.5 py-2.5 text-sm" />` : ''}
-                    ${item.type === 'sleep' ? `<input id="eEnd" type="datetime-local" value="${item.endTs ? toDatetimeLocalValue(item.endTs) : ''}" class="w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-transparent px-3.5 py-2.5 text-sm" />` : ''}
-                    <input id="eNote" type="text" value="${(item.note || '').replace(/"/g, '&quot;')}" placeholder="Note" class="w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-transparent px-3.5 py-2.5 text-sm" />
-                    <div class="flex gap-2 pt-1">
-                        <button type="button" onclick="closeModal()" class="flex-1 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">Annuler</button>
-                        <button type="submit" class="flex-1 py-2.5 rounded-2xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-bold">Enregistrer</button>
-                    </div>
-                </form>
-            `);
-        }
-
-        function saveEditLog(e, id) {
-            e.preventDefault();
-            const item = (state.logs || []).find(l => l.id === id);
-            if (!item) return;
-            item.ts = new Date(document.getElementById('eTime').value).getTime() || item.ts;
-            if (item.type === 'bottle') item.amount = Number(document.getElementById('eAmount').value) || 0;
-            if (item.type === 'sleep') {
-                const endVal = document.getElementById('eEnd').value;
-                item.endTs = endVal ? new Date(endVal).getTime() : null;
-            }
-            item.note = document.getElementById('eNote').value.trim();
-            item.updatedAt = Date.now();
-            saveState();
-            closeModal();
-            renderAll();
-        }
-
-        function deleteLog(id) {
-            state.logs = (state.logs || []).filter(l => l.id !== id);
-            saveState();
-            renderAll();
-        }
-
-        function openApptModal() {
-            openModal(`
-                <h3 class="font-display font-bold text-lg mb-3">📅 Nouveau rendez-vous</h3>
-                <form onsubmit="saveAppt(event)" class="space-y-3">
-                    <input id="aTitle" type="text" required placeholder="Ex : Pédiatre, Vaccin" class="w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-transparent px-3.5 py-2.5 text-sm" />
-                    <div class="grid grid-cols-2 gap-2">
-                        <input id="aDate" type="date" required value="${getLocalDayKey()}" class="rounded-2xl border border-slate-200 dark:border-slate-700 bg-transparent px-3 py-2.5 text-sm" />
-                        <input id="aTime" type="time" value="09:00" class="rounded-2xl border border-slate-200 dark:border-slate-700 bg-transparent px-3 py-2.5 text-sm" />
-                    </div>
-                    <input id="aNote" type="text" placeholder="Lieu / note (optionnel)" class="w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-transparent px-3.5 py-2.5 text-sm" />
-                    <div class="flex gap-2 pt-1">
-                        <button type="button" onclick="closeModal()" class="flex-1 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">Annuler</button>
-                        <button type="submit" class="flex-1 py-2.5 rounded-2xl bg-amber-400 text-slate-950 text-xs font-bold">Ajouter</button>
-                    </div>
-                </form>
-            `);
-        }
-
-        function saveAppt(e) {
-            e.preventDefault();
-            state.appointments.push({
-                id: 'appt_' + Date.now(),
-                title: document.getElementById('aTitle').value.trim(),
-                date: document.getElementById('aDate').value,
-                time: document.getElementById('aTime').value || '09:00',
-                note: document.getElementById('aNote').value.trim(),
-                updatedAt: Date.now()
-            });
-            saveState();
-            closeModal();
-            renderAll();
-        }
-
-        function openAppointmentsModal() {
-            const list = [...(state.appointments || [])].sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`));
-            const rows = list.length ? list.map(a => `
-                <div class="rounded-2xl bg-slate-50 dark:bg-slate-800 px-3 py-2.5 flex items-center justify-between gap-2">
-                    <div class="text-xs">
-                        <p class="font-bold">${a.title}</p>
-                        <p class="text-slate-500">${a.date} • ${a.time || '09:00'}${a.note ? ' • ' + a.note : ''}</p>
-                    </div>
-                    <button type="button" onclick="deleteAppt('${a.id}')" class="text-rose-500 text-xs font-bold px-2 py-1">✕</button>
-                </div>
-            `).join('') : '<p class="text-xs text-slate-400 text-center py-3">Aucun rendez-vous.</p>';
-            openModal(`
-                <div class="flex items-center justify-between mb-3">
-                    <h3 class="font-display font-bold text-lg">📅 Rendez-vous</h3>
-                    <button type="button" onclick="openApptModal()" class="px-3 py-1 rounded-xl bg-amber-400 text-slate-950 text-xs font-bold">+ RDV</button>
-                </div>
-                <div class="space-y-2">${rows}</div>
-                <button type="button" onclick="closeModal()" class="mt-4 w-full py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">Fermer</button>
-            `);
-        }
-
-        function deleteAppt(id) {
-            state.appointments = (state.appointments || []).filter(a => a.id !== id);
-            saveState();
-            openAppointmentsModal();
-            renderAppointmentsBanner();
-        }
-
-        function openGrowthModal() {
-            const current = getCurrentMeasurements();
-            openModal(`
-                <h3 class="font-display font-bold text-lg mb-3">📏 Nouvelle mesure</h3>
-                <form onsubmit="saveGrowth(event)" class="space-y-3">
-                    <label class="block text-xs font-bold text-slate-500">Date
-                        <input id="gDate" type="date" required value="${getLocalDayKey()}" class="mt-1 w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-transparent px-3.5 py-2.5 text-sm" />
-                    </label>
-                    <div class="grid grid-cols-2 gap-2">
-                        <label class="block text-xs font-bold text-slate-500">Poids (kg)
-                            <input id="gWeight" type="number" step="0.01" min="0.5" max="30" value="${current.weightKg || ''}" class="mt-1 w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-transparent px-3.5 py-2.5 text-sm" />
-                        </label>
-                        <label class="block text-xs font-bold text-slate-500">Taille (cm)
-                            <input id="gHeight" type="number" step="0.1" min="30" max="130" value="${current.heightCm || ''}" class="mt-1 w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-transparent px-3.5 py-2.5 text-sm" />
-                        </label>
-                    </div>
-                    <input id="gNote" type="text" placeholder="Note (ex : Pédiatre, PMI)" class="w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-transparent px-3.5 py-2.5 text-sm" />
-                    <div class="flex gap-2 pt-1">
-                        <button type="button" onclick="closeModal()" class="flex-1 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">Annuler</button>
-                        <button type="submit" class="flex-1 py-2.5 rounded-2xl bg-sky-500 text-white text-xs font-bold">Enregistrer</button>
-                    </div>
-                </form>
-            `);
-        }
-
-        function saveGrowth(e) {
-            e.preventDefault();
-            const date = document.getElementById('gDate').value;
-            const wRaw = parseFloat(document.getElementById('gWeight').value);
-            const hRaw = parseFloat(document.getElementById('gHeight').value);
-            const note = document.getElementById('gNote').value.trim();
-            state.growthHistory.push({
-                id: 'growth_' + Date.now(),
-                date,
-                weightKg: !isNaN(wRaw) && wRaw > 0 ? wRaw : null,
-                heightCm: !isNaN(hRaw) && hRaw > 0 ? hRaw : null,
-                note,
-                updatedAt: Date.now()
-            });
-            syncProfileFromLatestGrowth();
-            saveState(true);
-            closeModal();
-            renderAll();
-        }
-
-        function deleteGrowthEntry(id) {
-            state.growthHistory = (state.growthHistory || []).filter(g => g.id !== id);
-            syncProfileFromLatestGrowth();
-            saveState(true);
-            renderAll();
-        }
-
-        function renderGrowthReminder() {
-            const el = document.getElementById('growthReminderText');
-            if (!el) return;
-            const measures = (state.growthHistory || []).filter(g => !g.isBirth).sort((a, b) => b.date.localeCompare(a.date));
-            const ref = measures[0] || (state.profile.birthDate ? { date: state.profile.birthDate } : null);
-            if (!ref || !ref.date) {
-                el.textContent = 'Ajoutez une mesure pour planifier le prochain contrôle.';
-                return;
-            }
-            const refTs = new Date(ref.date + 'T12:00:00').getTime();
-            const nextTs = refTs + 30 * 86400000;
-            const diffDays = Math.ceil((nextTs - Date.now()) / 86400000);
-            if (diffDays > 0) el.textContent = `Prochain contrôle conseillé dans ${diffDays} j (dernière mesure : ${ref.date}).`;
-            else if (diffDays === 0) el.textContent = `Contrôle mensuel conseillé aujourd'hui (${ref.date}).`;
-            else el.textContent = `Contrôle en retard de ${Math.abs(diffDays)} j (dernière mesure : ${ref.date}).`;
         }
 
         function setSummaryPeriod(days) {
@@ -1261,339 +922,588 @@
 
         function renderWeeklySummary() {
             const el = document.getElementById('weeklySummary');
-            if (!el) return;
-            const cutoff = Date.now() - summaryPeriodDays * 86400000;
-            const items = (state.logs || []).filter(l => l.ts >= cutoff);
-            const avgMilk = Math.round(items.filter(l => l.type === 'bottle').reduce((s, l) => s + (Number(l.amount) || 0), 0) / summaryPeriodDays);
-            const sleepMs = items.filter(l => l.type === 'sleep' && l.endTs).reduce((s, l) => s + Math.max(0, l.endTs - l.ts), 0);
-            const avgSleepMin = Math.round((sleepMs / 60000) / summaryPeriodDays);
-            const avgDiapers = (items.filter(l => l.type === 'diaper').length / summaryPeriodDays).toFixed(1);
+            const since = Date.now() - summaryPeriodDays * 86400000;
+            const recent = (state.logs || []).filter(l => l.ts >= since);
+            const avgMilk = Math.round(recent.filter(l => l.type === 'bottle').reduce((s, l) => s + Number(l.amount || 0), 0) / summaryPeriodDays);
+            const avgSleep = recent.filter(l => l.type === 'sleep' && l.endTs).reduce((s, l) => s + (l.endTs - l.ts), 0) / summaryPeriodDays;
+            const avgDiapers = (recent.filter(l => l.type === 'diaper').length / summaryPeriodDays).toFixed(1);
+
             el.innerHTML = `
-                <div class="rounded-2xl bg-[#FAF8F4] dark:bg-slate-800/70 p-2.5"><p class="text-[11px] text-slate-500">Lait / j</p><p class="font-bold text-sm mt-0.5">${avgMilk} ml</p></div>
-                <div class="rounded-2xl bg-[#FAF8F4] dark:bg-slate-800/70 p-2.5"><p class="text-[11px] text-slate-500">Sommeil / j</p><p class="font-bold text-sm mt-0.5">${avgSleepMin} min</p></div>
-                <div class="rounded-2xl bg-[#FAF8F4] dark:bg-slate-800/70 p-2.5"><p class="text-[11px] text-slate-500">Couches / j</p><p class="font-bold text-sm mt-0.5">${avgDiapers}</p></div>
+                <div class="rounded-2xl bg-amber-50 dark:bg-amber-950/30 p-2.5">
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400">Lait / jour</p>
+                    <p class="font-display font-bold text-sm text-amber-800 dark:text-amber-200">${avgMilk} ml</p>
+                </div>
+                <div class="rounded-2xl bg-indigo-50 dark:bg-indigo-950/30 p-2.5">
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400">Sommeil / jour</p>
+                    <p class="font-display font-bold text-sm text-indigo-800 dark:text-indigo-200">${formatDurationShort(avgSleep)}</p>
+                </div>
+                <div class="rounded-2xl bg-emerald-50 dark:bg-emerald-950/30 p-2.5">
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400">Couches / jour</p>
+                    <p class="font-display font-bold text-sm text-emerald-800 dark:text-emerald-200">${avgDiapers}</p>
+                </div>
             `;
         }
 
         function renderGrowthHistory() {
-            const el = document.getElementById('growthHistoryList');
-            if (!el) return;
-            const list = [...(state.growthHistory || [])].sort((a, b) => b.date.localeCompare(a.date));
-            if (!list.length) {
-                el.innerHTML = '<p class="text-xs text-slate-400">Aucune mesure enregistrée.</p>';
+            const list = document.getElementById('growthHistoryList');
+            const rem = document.getElementById('growthReminderText');
+            const items = [...(state.growthHistory || [])].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+
+            if (items.length) {
+                const lastDate = new Date(items[0].date + 'T12:00:00');
+                const daysAgo = Math.max(0, Math.floor((Date.now() - lastDate.getTime()) / 86400000));
+                if (rem) rem.textContent = daysAgo === 0 ? 'Dernière mesure enregistrée aujourd\'hui.' : `Dernière mesure il y a ${daysAgo} jour${daysAgo > 1 ? 's' : ''}.`;
+            } else if (rem) {
+                rem.textContent = 'Ajoutez une mesure pour suivre l\'évolution de bébé.';
+            }
+
+            if (!items.length) {
+                list.innerHTML = `<p class="text-xs text-slate-400 text-center py-2">Aucune mesure enregistrée.</p>`;
                 return;
             }
-            el.innerHTML = list.map(g => `
-                <div class="rounded-2xl bg-[#FAF8F4] dark:bg-slate-800/70 px-3 py-2 flex items-center justify-between gap-2 text-xs">
-                    <div>
-                        <span class="font-bold">${g.date}</span>
-                        ${g.isBirth ? '<span class="ml-1.5 px-1.5 py-0.5 rounded-md bg-amber-100 dark:bg-amber-900/50 text-amber-900 dark:text-amber-200 text-[10px] font-bold">Naissance</span>' : ''}
-                        <span class="text-slate-500 ml-2">${g.weightKg ? g.weightKg + ' kg' : ''}${g.weightKg && g.heightCm ? ' • ' : ''}${g.heightCm ? g.heightCm + ' cm' : ''}${g.note && !g.isBirth ? ' • ' + g.note : ''}</span>
-                    </div>
-                    ${g.isBirth ? '' : `<button type="button" onclick="deleteGrowthEntry('${g.id}')" class="text-slate-400 hover:text-rose-500 px-1.5 py-0.5">✕</button>`}
+            list.innerHTML = items.map(g => `
+                <div class="flex items-center justify-between px-3 py-2 rounded-2xl bg-[#FAF8F4] dark:bg-slate-800/70 text-xs">
+                    <span class="font-semibold">${new Date(g.date + 'T00:00:00').toLocaleDateString('fr-FR')}</span>
+                    <span class="font-bold text-slate-700 dark:text-slate-200">${g.weightKg ? g.weightKg + ' kg' : '—'} • ${g.heightCm ? g.heightCm + ' cm' : '—'}</span>
+                    <button type="button" onclick="deleteGrowth('${g.id}')" class="text-rose-500 font-bold px-1">✕</button>
                 </div>
             `).join('');
         }
 
         function renderCharts() {
-            const birthDate = state.profile.birthDate || getLocalDayKey();
-            const bw = parseFloat(state.profile.birthWeightKg);
-            const bh = parseFloat(state.profile.birthHeightCm);
-            const hasBirth = (state.growthHistory || []).some(g => g.id === 'growth_birth' || g.isBirth);
-            const baseList = [...(state.growthHistory || [])];
-
-            if (!hasBirth && (!isNaN(bw) || !isNaN(bh))) {
-                baseList.push({
-                    id: 'growth_birth',
-                    date: birthDate,
-                    weightKg: !isNaN(bw) && bw > 0 ? bw : null,
-                    heightCm: !isNaN(bh) && bh > 0 ? bh : null,
-                    isBirth: true,
-                    note: 'Naissance',
-                    updatedAt: 0
-                });
-            }
-
-            const sorted = baseList.sort((a, b) => a.date.localeCompare(b.date) || ((a.updatedAt || 0) - (b.updatedAt || 0)));
-            const ageMonthsList = sorted.map(g => {
-                if (!state.profile.birthDate || !g.date) return null;
-                const ts = new Date(g.date + 'T12:00:00').getTime();
-                const ageM = getAgeMonths(ts);
-                return ageM === null || isNaN(ageM) ? null : Number(ageM.toFixed(1));
-            });
-            const labels = sorted.map((g, i) => {
-                const m = ageMonthsList[i];
-                const ageTag = m !== null ? `${m}m` : '';
-                if (g.isBirth) return `${g.date} • Naissance`;
-                return ageTag ? `${g.date} (${ageTag})` : g.date;
-            });
-            const wData = sorted.map(g => g.weightKg ?? null);
-            const hData = sorted.map(g => g.heightCm ?? null);
-            const wRef = sorted.map(g => getAmeliRefForDate(AMELI_WEIGHT[state.profile.sex] || AMELI_WEIGHT.girl, g.date));
-            const hRef = sorted.map(g => getAmeliRefForDate(AMELI_HEIGHT[state.profile.sex] || AMELI_HEIGHT.girl, g.date));
-            const wBands = getCarnetBandSeries(AMELI_WEIGHT[state.profile.sex] || AMELI_WEIGHT.girl, ageMonthsList, 0.85, 1.15);
-            const hBands = getCarnetBandSeries(AMELI_HEIGHT[state.profile.sex] || AMELI_HEIGHT.girl, ageMonthsList, 0.93, 1.07);
-            const wLowZone = wBands.map(b => (b && wRef[wBands.indexOf(b)] !== null) ? Number((wRef[wBands.indexOf(b)] * 0.72).toFixed(2)) : null);
-            const wHighZone = wBands.map(b => (b && wRef[wBands.indexOf(b)] !== null) ? Number((wRef[wBands.indexOf(b)] * 1.28).toFixed(2)) : null);
-            const hLowZone = hBands.map(b => (b && hRef[hBands.indexOf(b)] !== null) ? Number((hRef[hBands.indexOf(b)] * 0.88).toFixed(2)) : null);
-            const hHighZone = hBands.map(b => (b && hRef[hBands.indexOf(b)] !== null) ? Number((hRef[hBands.indexOf(b)] * 1.12).toFixed(2)) : null);
-
-            const wBadge = document.getElementById('weightRefBadge');
-            const hBadge = document.getElementById('heightRefBadge');
-            if (wBadge) wBadge.textContent = `Carnet • ${sorted.length} pts`;
-            if (hBadge) hBadge.textContent = `Carnet • ${sorted.length} pts`;
-
+            const sex = state.profile.sex === 'boy' ? 'boy' : 'girl';
+            const labels = ['1m', '2m', '3m', '4m', '5m', '6m', '7m', '8m', '9m', '10m', '11m', '12m'];
             const isDark = state.theme === 'dark';
-            const gridColor = isDark ? 'rgba(148,163,184,0.14)' : 'rgba(15,23,42,0.08)';
-            const textColor = isDark ? '#CBD5E1' : '#475569';
+            const gridColor = isDark ? 'rgba(148,163,184,0.12)' : 'rgba(15,23,42,0.06)';
+            const textColor = isDark ? '#94a3b8' : '#64748b';
+
+            const wData = Array(12).fill(null);
+            const hData = Array(12).fill(null);
+            (state.growthHistory || []).forEach(g => {
+                if (!state.profile.birthDate || !g.date) return;
+                const m = getAgeMonths(new Date(g.date + 'T12:00:00').getTime());
+                if (m === null) return;
+                const idx = Math.min(11, Math.max(0, Math.round(m) - 1));
+                if (g.weightKg) wData[idx] = Number(g.weightKg);
+                if (g.heightCm) hData[idx] = Number(g.heightCm);
+            });
 
             if (charts.weight) charts.weight.destroy();
-            if (charts.height) charts.height.destroy();
+            charts.weight = new Chart(document.getElementById('weightChart'), {
+                type: 'line',
+                data: {
+                    labels,
+                    datasets: [
+                        { label: 'Ameli (médiane)', data: AMELI_WEIGHT[sex], borderColor: '#94a3b8', borderDash: [4, 4], tension: 0.35, pointRadius: 0 },
+                        { label: state.profile.name || 'Bébé', data: wData, borderColor: '#eab308', backgroundColor: '#eab308', tension: 0.3, spanGaps: true, pointRadius: 4 }
+                    ]
+                },
+                options: { responsive: true, maintainAspectRatio: false, scales: { x: { grid: { color: gridColor }, ticks: { color: textColor } }, y: { grid: { color: gridColor }, ticks: { color: textColor } } } }
+            });
 
-            const wCtx = document.getElementById('weightChart');
-            const hCtx = document.getElementById('heightChart');
-            if (wCtx) {
-                charts.weight = new Chart(wCtx, {
-                    type: 'line',
-                    data: {
-                        labels,
-                        datasets: [
-                            { label: 'Zone haute (sup.)', data: wHighZone, borderColor: 'rgba(245, 158, 11, 0.75)', backgroundColor: 'rgba(245, 158, 11, 0.16)', borderDash: [3, 3], pointRadius: 0, fill: '+1', tension: 0.3 },
-                            { label: 'Couloir normal (haut)', data: wBands.map(b => b ? b.high : null), borderColor: 'rgba(16, 185, 129, 0.75)', backgroundColor: 'rgba(16, 185, 129, 0.18)', borderDash: [4, 4], pointRadius: 0, fill: '+2', tension: 0.3 },
-                            { label: 'Repère médian (pointillés)', data: wRef, borderColor: '#334155', borderDash: [5, 5], tension: 0.3, spanGaps: true, pointRadius: 2 },
-                            { label: 'Couloir normal (bas)', data: wBands.map(b => b ? b.low : null), borderColor: 'rgba(16, 185, 129, 0.75)', backgroundColor: 'rgba(56, 189, 248, 0.16)', borderDash: [4, 4], pointRadius: 0, fill: '+1', tension: 0.3 },
-                            { label: 'Zone basse (inf.)', data: wLowZone, borderColor: 'rgba(56, 189, 248, 0.75)', backgroundColor: 'rgba(56, 189, 248, 0.16)', borderDash: [3, 3], pointRadius: 0, fill: false, tension: 0.3 },
-                            { label: 'Poids bébé (kg)', data: wData, borderColor: '#0284C7', backgroundColor: '#0284C7', tension: 0.25, spanGaps: true, pointRadius: 4 }
-                        ]
-                    },
-                    options: {
-                        responsive: true,
-                        maintainAspectRatio: false,
-                        plugins: {
-                            legend: {
-                                labels: {
-                                    color: textColor,
-                                    boxWidth: 12,
-                                    filter: item => !item.text.includes('(bas)') && !item.text.includes('(haut)')
-                                }
-                            }
-                        },
-                        scales: {
-                            x: { ticks: { color: textColor }, grid: { color: gridColor } },
-                            y: { ticks: { color: textColor }, grid: { color: gridColor } }
-                        }
-                    }
-                });
-            }
-            if (hCtx) {
-                charts.height = new Chart(hCtx, {
-                    type: 'line',
-                    data: {
-                        labels,
-                        datasets: [
-                            { label: 'Zone haute (sup.)', data: hHighZone, borderColor: 'rgba(245, 158, 11, 0.75)', backgroundColor: 'rgba(245, 158, 11, 0.16)', borderDash: [3, 3], pointRadius: 0, fill: '+1', tension: 0.3 },
-                            { label: 'Couloir normal (haut)', data: hBands.map(b => b ? b.high : null), borderColor: 'rgba(16, 185, 129, 0.75)', backgroundColor: 'rgba(16, 185, 129, 0.18)', borderDash: [4, 4], pointRadius: 0, fill: '+2', tension: 0.3 },
-                            { label: 'Repère médian (pointillés)', data: hRef, borderColor: '#334155', borderDash: [5, 5], tension: 0.3, spanGaps: true, pointRadius: 2 },
-                            { label: 'Couloir normal (bas)', data: hBands.map(b => b ? b.low : null), borderColor: 'rgba(16, 185, 129, 0.75)', backgroundColor: 'rgba(56, 189, 248, 0.16)', borderDash: [4, 4], pointRadius: 0, fill: '+1', tension: 0.3 },
-                            { label: 'Zone basse (inf.)', data: hLowZone, borderColor: 'rgba(56, 189, 248, 0.75)', backgroundColor: 'rgba(56, 189, 248, 0.16)', borderDash: [3, 3], pointRadius: 0, fill: false, tension: 0.3 },
-                            { label: 'Taille bébé (cm)', data: hData, borderColor: '#059669', backgroundColor: '#059669', tension: 0.25, spanGaps: true, pointRadius: 4 }
-                        ]
-                    },
-                    options: {
-                        responsive: true,
-                        maintainAspectRatio: false,
-                        plugins: {
-                            legend: {
-                                labels: {
-                                    color: textColor,
-                                    boxWidth: 12,
-                                    filter: item => !item.text.includes('(bas)') && !item.text.includes('(haut)')
-                                }
-                            }
-                        },
-                        scales: {
-                            x: { ticks: { color: textColor }, grid: { color: gridColor } },
-                            y: { ticks: { color: textColor }, grid: { color: gridColor } }
-                        }
-                    }
-                });
+            if (charts.height) charts.height.destroy();
+            charts.height = new Chart(document.getElementById('heightChart'), {
+                type: 'line',
+                data: {
+                    labels,
+                    datasets: [
+                        { label: 'Ameli (médiane)', data: AMELI_HEIGHT[sex], borderColor: '#94a3b8', borderDash: [4, 4], tension: 0.35, pointRadius: 0 },
+                        { label: state.profile.name || 'Bébé', data: hData, borderColor: '#0ea5e9', backgroundColor: '#0ea5e9', tension: 0.3, spanGaps: true, pointRadius: 4 }
+                    ]
+                },
+                options: { responsive: true, maintainAspectRatio: false, scales: { x: { grid: { color: gridColor }, ticks: { color: textColor } }, y: { grid: { color: gridColor }, ticks: { color: textColor } } } }
+            });
+        }
+
+        function addLog(entry) {
+            const id = 'log_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+            state.logs.push({ id, updatedAt: Date.now(), ...entry });
+            knownLogIds.add(id);
+            lastAddedLogId = id;
+            saveState();
+            renderAll();
+            showUndoToast(describeLog(entry));
+        }
+
+        function showUndoToast(label) {
+            const toast = document.getElementById('undoToast');
+            document.getElementById('undoToastText').textContent = `Ajouté : ${label}`;
+            toast.classList.remove('hidden');
+            if (undoTimer) clearTimeout(undoTimer);
+            undoTimer = setTimeout(() => toast.classList.add('hidden'), 5000);
+        }
+
+        function undoLastLog() {
+            if (!lastAddedLogId) return;
+            state.logs = state.logs.filter(l => l.id !== lastAddedLogId);
+            lastAddedLogId = null;
+            document.getElementById('undoToast').classList.add('hidden');
+            saveState();
+            renderAll();
+        }
+
+        function handleSleepAction() {
+            if (state.sleepStart) wakeUpBaby();
+            else {
+                state.sleepStart = Date.now();
+                saveState();
+                renderAll();
             }
         }
 
-        function openSettingsModal() {
-            confirmResetPending = false;
-            const p = state.profile;
+        function openSleepModal() {
+            const now = Date.now();
+            const defaultStart = now - 60 * 60000;
             openModal(`
-                <h3 class="font-display font-bold text-lg mb-3">⚙️ Profil & Naissance</h3>
-                <form onsubmit="saveSettings(event)" class="space-y-3">
-                    <div class="grid grid-cols-2 gap-2">
-                        <label class="block text-xs font-bold text-slate-500">Prénom
-                            <input id="pName" type="text" required value="${(p.name || '').replace(/"/g, '&quot;')}" class="mt-1 w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-transparent px-3 py-2 text-sm" />
-                        </label>
-                        <label class="block text-xs font-bold text-slate-500">Sexe
-                            <select id="pSex" class="mt-1 w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm">
-                                <option value="girl" ${p.sex === 'girl' ? 'selected' : ''}>Fille</option>
-                                <option value="boy" ${p.sex === 'boy' ? 'selected' : ''}>Garçon</option>
-                            </select>
-                        </label>
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="font-display font-bold text-lg">😴 Ajouter un sommeil</h3>
+                    <button type="button" onclick="closeModal()" class="text-slate-400 font-bold">✕</button>
+                </div>
+                <div class="space-y-3">
+                    <div>
+                        <label class="text-[11px] font-bold text-slate-400">Début du sommeil</label>
+                        <input id="sleepStartInput" type="datetime-local" value="${toLocalInputValue(defaultStart)}" class="w-full px-3.5 py-2.5 rounded-2xl bg-[#F7F4EF] dark:bg-slate-800 text-sm" />
                     </div>
-                    <label class="block text-xs font-bold text-slate-500">Date de naissance
-                        <input id="pBirthDate" type="date" value="${p.birthDate || ''}" class="mt-1 w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-transparent px-3 py-2 text-sm" />
-                    </label>
-                    <div class="grid grid-cols-2 gap-2">
-                        <label class="block text-xs font-bold text-slate-500">Poids naissance (kg)
-                            <input id="pBirthWeight" type="number" step="0.01" value="${p.birthWeightKg || ''}" class="mt-1 w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-transparent px-3 py-2 text-sm" />
-                        </label>
-                        <label class="block text-xs font-bold text-slate-500">Taille naissance (cm)
-                            <input id="pBirthHeight" type="number" step="0.1" value="${p.birthHeightCm || ''}" class="mt-1 w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-transparent px-3 py-2 text-sm" />
-                        </label>
+                    <div>
+                        <label class="text-[11px] font-bold text-slate-400">Réveil (fin)</label>
+                        <input id="sleepEndInput" type="datetime-local" value="${toLocalInputValue(now)}" class="w-full px-3.5 py-2.5 rounded-2xl bg-[#F7F4EF] dark:bg-slate-800 text-sm" />
                     </div>
-                    <label class="block text-xs font-bold text-slate-500">URL photo portrait (optionnel)
-                        <input id="pPhotoUrl" type="url" value="${(p.photoUrl || '').replace(/"/g, '&quot;')}" placeholder="https://..." class="mt-1 w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-transparent px-3 py-2 text-sm" />
-                    </label>
-                    <label class="block text-xs font-bold text-slate-500">Code famille (synchro Firestore)
-                        <input id="pFamilyCode" type="text" value="${(state.familyCode || '').replace(/"/g, '&quot;')}" placeholder="Ex : NUAGE-2026" class="mt-1 w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-transparent px-3 py-2 text-sm" />
-                    </label>
-                    <div class="flex gap-2 pt-1">
-                        <button type="button" onclick="closeModal()" class="flex-1 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">Annuler</button>
-                        <button type="submit" class="flex-1 py-2.5 rounded-2xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-bold">Enregistrer</button>
-                    </div>
-                </form>
-                <div class="mt-4 pt-3 border-t border-slate-200 dark:border-slate-800 space-y-2">
-                    <div class="grid grid-cols-2 gap-2">
-                        <button type="button" onclick="downloadJsonExport()" class="py-2 rounded-2xl bg-amber-100 dark:bg-amber-900/40 text-amber-950 dark:text-amber-200 text-xs font-bold">📤 Exporter JSON</button>
-                        <label class="py-2 rounded-2xl bg-sky-100 dark:bg-sky-900/40 text-sky-950 dark:text-sky-200 text-xs font-bold text-center cursor-pointer">📥 Importer JSON<input type="file" accept=".json,application/json" onchange="importDataJson(event)" class="hidden" /></label>
-                    </div>
-                    <div class="grid grid-cols-2 gap-2">
-                        <button type="button" onclick="handleBackupRestore()" class="py-2 rounded-2xl bg-emerald-100 dark:bg-emerald-900/40 text-emerald-950 dark:text-emerald-200 text-xs font-bold">🛟 Backup auto</button>
-                        <button type="button" id="resetBtn" onclick="resetLocalData()" class="py-2 rounded-2xl bg-rose-100 dark:bg-rose-900/40 text-rose-950 dark:text-rose-200 text-xs font-bold">Réinitialiser</button>
-                    </div>
-                    <button type="button" onclick="requestPartnerNotifications()" class="w-full py-2 rounded-2xl bg-indigo-100 dark:bg-indigo-900/40 text-indigo-950 dark:text-indigo-200 text-xs font-bold">🔔 Activer les notifications partenaire</button>
-                    <p id="settingsMsg" class="text-xs text-slate-500 text-center min-h-[1rem]"></p>
+                    <input id="sleepNoteInput" type="text" placeholder="Note (optionnel)" class="w-full px-3.5 py-2.5 rounded-2xl bg-[#F7F4EF] dark:bg-slate-800 text-sm" />
+                    <button type="button" onclick="saveSleepManual()" class="w-full py-3 rounded-2xl bg-indigo-600 text-white font-bold text-sm">Enregistrer le sommeil</button>
+                    <button type="button" onclick="handleSleepAction(); closeModal();" class="w-full py-2.5 rounded-2xl bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-200 font-bold text-xs">
+                        ${state.sleepStart ? '⏹ Arrêter le chrono en cours' : '▶ Ou démarrer le chrono maintenant'}
+                    </button>
                 </div>
             `);
         }
 
-        function saveSettings(e) {
-            e.preventDefault();
-            const prevCode = state.familyCode;
-            const birthDate = document.getElementById('pBirthDate').value;
-            const birthWeightKg = document.getElementById('pBirthWeight').value.trim();
-            const birthHeightCm = document.getElementById('pBirthHeight').value.trim();
-
-            state.profile.name = document.getElementById('pName').value.trim() || 'Rosalia';
-            state.profile.sex = document.getElementById('pSex').value;
-            state.profile.birthDate = birthDate;
-            state.profile.birthWeightKg = birthWeightKg;
-            state.profile.birthHeightCm = birthHeightCm;
-            state.profile.photoUrl = document.getElementById('pPhotoUrl').value.trim();
-            state.familyCode = document.getElementById('pFamilyCode').value.trim();
-
-            const bw = parseFloat(birthWeightKg);
-            const bh = parseFloat(birthHeightCm);
-            const birthIdx = (state.growthHistory || []).findIndex(g => g.id === 'growth_birth' || g.isBirth);
-            if (birthDate && (!isNaN(bw) || !isNaN(bh))) {
-                const entry = {
-                    id: 'growth_birth',
-                    date: birthDate,
-                    weightKg: !isNaN(bw) && bw > 0 ? bw : null,
-                    heightCm: !isNaN(bh) && bh > 0 ? bh : null,
-                    isBirth: true,
-                    note: 'Naissance',
-                    updatedAt: Date.now()
-                };
-                if (birthIdx >= 0) state.growthHistory[birthIdx] = entry;
-                else state.growthHistory.push(entry);
-            }
-
-            syncProfileFromLatestGrowth();
-            saveState(true);
-            if (state.familyCode !== prevCode) initFirebaseSync();
+        function saveSleepManual() {
+            const startTs = new Date(document.getElementById('sleepStartInput').value).getTime();
+            const endTs = new Date(document.getElementById('sleepEndInput').value).getTime();
+            const note = document.getElementById('sleepNoteInput').value.trim();
+            if (!startTs || !endTs || endTs <= startTs) return;
+            addLog({ type: 'sleep', ts: startTs, endTs, note });
             closeModal();
+        }
+
+        function wakeUpBaby() {
+            if (!state.sleepStart) return;
+            const start = state.sleepStart;
+            const end = Date.now();
+            state.sleepStart = null;
+            addLog({ type: 'sleep', ts: start, endTs: end });
+        }
+
+        function openModal(html) {
+            document.getElementById('modalCard').innerHTML = html;
+            document.getElementById('modalBackdrop').classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('modalBackdrop').classList.add('hidden');
+            confirmResetPending = false;
+        }
+
+        function closeModalOnBackdrop(e) {
+            if (e.target.id === 'modalBackdrop') closeModal();
+        }
+
+        function openEmergencyModal() {
+            const docPhone = (state.profile.doctorPhone || '').trim();
+            const docClean = docPhone.replace(/\s+/g, '');
+            const doctorBlock = docPhone
+                ? `<a href="tel:${docClean}" class="w-full py-3 px-4 rounded-2xl bg-emerald-600 text-white font-bold text-sm flex items-center justify-between active:scale-95 transition">
+                        <span>🩺 Appeler le médecin / pédiatre</span>
+                        <span class="tabular-nums text-xs bg-white/20 px-2 py-0.5 rounded-lg">${docPhone}</span>
+                   </a>`
+                : `<button type="button" onclick="openSettingsModal()" class="w-full py-3 px-4 rounded-2xl bg-[#F3EFE8] dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold text-xs">
+                        + Enregistrer le numéro du médecin dans Réglages
+                   </button>`;
+
+            openModal(`
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="font-display font-bold text-lg text-rose-600 dark:text-rose-400">🆘 Secours & Médecin</h3>
+                    <button type="button" onclick="closeModal()" class="text-slate-400 font-bold">✕</button>
+                </div>
+                <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Numéros d'urgence (France)</p>
+                <div class="grid grid-cols-2 gap-2.5 mb-4">
+                    <a href="tel:15" class="p-3 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/50 text-center active:scale-95 transition">
+                        <p class="font-display font-bold text-xl text-rose-700 dark:text-rose-300">15</p>
+                        <p class="text-[11px] font-semibold text-slate-600 dark:text-slate-300">SAMU</p>
+                    </a>
+                    <a href="tel:18" class="p-3 rounded-2xl bg-orange-50 dark:bg-orange-950/40 border border-orange-200 dark:border-orange-900/50 text-center active:scale-95 transition">
+                        <p class="font-display font-bold text-xl text-orange-700 dark:text-orange-300">18</p>
+                        <p class="text-[11px] font-semibold text-slate-600 dark:text-slate-300">Pompiers</p>
+                    </a>
+                    <a href="tel:112" class="p-3 rounded-2xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-900/50 text-center active:scale-95 transition">
+                        <p class="font-display font-bold text-xl text-indigo-700 dark:text-indigo-300">112</p>
+                        <p class="text-[11px] font-semibold text-slate-600 dark:text-slate-300">Urgences Europe</p>
+                    </a>
+                    <a href="tel:114" class="p-3 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-center active:scale-95 transition">
+                        <p class="font-display font-bold text-xl text-slate-700 dark:text-slate-200">114</p>
+                        <p class="text-[11px] font-semibold text-slate-600 dark:text-slate-300">SMS / Malentendants</p>
+                    </a>
+                    <a href="tel:116117" class="col-span-2 p-3 rounded-2xl bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-900/50 flex items-center justify-between px-4 active:scale-95 transition">
+                        <div class="text-left">
+                            <p class="text-xs font-bold text-sky-900 dark:text-sky-200">Médecin de garde</p>
+                            <p class="text-[11px] text-slate-600 dark:text-slate-400">Soirs, week-ends, jours fériés</p>
+                        </div>
+                        <p class="font-display font-bold text-lg text-sky-700 dark:text-sky-300 tabular-nums">116 117</p>
+                    </a>
+                </div>
+                <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Médecin / Pédiatre</p>
+                <div class="mb-4">${doctorBlock}</div>
+                <button type="button" onclick="closeModal()" class="w-full py-2.5 rounded-2xl bg-[#F3EFE8] dark:bg-slate-800 text-xs font-bold">Fermer</button>
+            `);
+        }
+
+        function openBottleModal() {
+            openModal(`
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="font-display font-bold text-lg">🍼 Ajouter un biberon</h3>
+                    <button type="button" onclick="closeModal()" class="text-slate-400 font-bold">✕</button>
+                </div>
+                <div class="space-y-3">
+                    <div class="grid grid-cols-3 gap-2">
+                        ${[30, 60, 90, 120, 150, 180].map(v => `<button type="button" onclick="document.getElementById('bottleAmount').value=${v}" class="py-2 rounded-xl bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200 text-xs font-bold">${v} ml</button>`).join('')}
+                    </div>
+                    <input id="bottleAmount" type="number" inputmode="numeric" value="120" class="w-full px-3.5 py-2.5 rounded-2xl bg-[#F7F4EF] dark:bg-slate-800 text-sm font-bold" placeholder="Quantité (ml)" />
+                    <input id="bottleTime" type="datetime-local" value="${toLocalInputValue()}" class="w-full px-3.5 py-2.5 rounded-2xl bg-[#F7F4EF] dark:bg-slate-800 text-sm" />
+                    <input id="bottleNote" type="text" placeholder="Note (optionnel)" class="w-full px-3.5 py-2.5 rounded-2xl bg-[#F7F4EF] dark:bg-slate-800 text-sm" />
+                    <button type="button" onclick="saveBottle()" class="w-full py-3 rounded-2xl bg-amber-400 text-slate-950 font-bold text-sm">Enregistrer</button>
+                </div>
+            `);
+        }
+
+        function saveBottle() {
+            const amount = Number(document.getElementById('bottleAmount').value || 0);
+            const ts = new Date(document.getElementById('bottleTime').value).getTime() || Date.now();
+            const note = document.getElementById('bottleNote').value.trim();
+            if (amount <= 0) return;
+            addLog({ type: 'bottle', amount, ts, note });
+            closeModal();
+        }
+
+        function openDiaperModal() {
+            openModal(`
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="font-display font-bold text-lg">🩲 Ajouter une couche</h3>
+                    <button type="button" onclick="closeModal()" class="text-slate-400 font-bold">✕</button>
+                </div>
+                <div class="space-y-3">
+                    <div class="grid grid-cols-3 gap-2">
+                        ${['Pipi', 'Caca', 'Les deux'].map(k => `<button type="button" onclick="addLog({type:'diaper', kind:'${k}', ts: Date.now()}); closeModal();" class="py-3 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200 text-xs font-bold">${k}</button>`).join('')}
+                    </div>
+                </div>
+            `);
+        }
+
+        function openMedModal() {
+            const todayKey = localDateKey();
+            const lastVitD = (state.logs || []).filter(l => l.type === 'med' && /vitamine\s*d/i.test(l.medName || '') && localDateKey(l.ts) === todayKey).sort((a, b) => b.ts - a.ts)[0];
+            const lastDoli = (state.logs || []).filter(l => l.type === 'med' && /doliprane/i.test(l.medName || '')).sort((a, b) => b.ts - a.ts)[0];
+            const hints = [];
+            if (lastVitD) hints.push(`✅ Vitamine D déjà donnée aujourd'hui à ${formatTime(lastVitD.ts)}`);
+            if (lastDoli) hints.push(`🕒 Dernier Doliprane ${formatRelative(Date.now() - lastDoli.ts)} (${formatTime(lastDoli.ts)})`);
+
+            openModal(`
+                <div class="flex items-center justify-between mb-3">
+                    <h3 class="font-display font-bold text-lg">💊 Ajouter un soin</h3>
+                    <button type="button" onclick="closeModal()" class="text-slate-400 font-bold">✕</button>
+                </div>
+                ${hints.length ? `<div class="mb-3 p-2.5 rounded-2xl bg-rose-50 dark:bg-rose-950/35 text-[11px] font-semibold text-rose-800 dark:text-rose-200 space-y-1">${hints.map(h => `<p>${h}</p>`).join('')}</div>` : ''}
+                <div class="flex flex-wrap gap-1.5 mb-3">
+                    ${MED_PRESETS.map(m => `<button type="button" onclick="document.getElementById('medName').value='${m}'" class="px-2.5 py-1 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-200 text-[11px] font-bold">${m}</button>`).join('')}
+                </div>
+                <div class="space-y-3">
+                    <input id="medName" type="text" placeholder="Nom du soin (ex: Vitamine D, Douche)" class="w-full px-3.5 py-2.5 rounded-2xl bg-[#F7F4EF] dark:bg-slate-800 text-sm" />
+                    <input id="medTime" type="datetime-local" value="${toLocalInputValue()}" class="w-full px-3.5 py-2.5 rounded-2xl bg-[#F7F4EF] dark:bg-slate-800 text-sm" />
+                    <input id="medNote" type="text" placeholder="Note / dose (optionnel)" class="w-full px-3.5 py-2.5 rounded-2xl bg-[#F7F4EF] dark:bg-slate-800 text-sm" />
+                    <button type="button" onclick="saveMed()" class="w-full py-3 rounded-2xl bg-rose-500 text-white font-bold text-sm">Enregistrer</button>
+                </div>
+            `);
+        }
+
+        function saveMed() {
+            const medName = document.getElementById('medName').value.trim();
+            if (!medName) return;
+            const ts = new Date(document.getElementById('medTime').value).getTime() || Date.now();
+            const note = document.getElementById('medNote').value.trim();
+            addLog({ type: 'med', medName, ts, note });
+            closeModal();
+        }
+
+        function openEditLogModal(id) {
+            const item = (state.logs || []).find(l => l.id === id);
+            if (!item) return;
+            openModal(`
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="font-display font-bold text-lg">Modifier l'entrée</h3>
+                    <button type="button" onclick="closeModal()" class="text-slate-400 font-bold">✕</button>
+                </div>
+                <div class="space-y-3">
+                    ${item.type === 'bottle' ? `<input id="editAmount" type="number" value="${item.amount || ''}" class="w-full px-3.5 py-2.5 rounded-2xl bg-[#F7F4EF] dark:bg-slate-800 text-sm" placeholder="Quantité (ml)" />` : ''}
+                    ${item.type === 'med' ? `<input id="editMedName" type="text" value="${item.medName || ''}" class="w-full px-3.5 py-2.5 rounded-2xl bg-[#F7F4EF] dark:bg-slate-800 text-sm" placeholder="Soin" />` : ''}
+                    <div>
+                        <label class="text-[11px] font-bold text-slate-400">Début</label>
+                        <input id="editTs" type="datetime-local" value="${toLocalInputValue(item.ts)}" class="w-full px-3.5 py-2.5 rounded-2xl bg-[#F7F4EF] dark:bg-slate-800 text-sm" />
+                    </div>
+                    ${item.type === 'sleep' ? `
+                    <div>
+                        <label class="text-[11px] font-bold text-slate-400">Fin</label>
+                        <input id="editEndTs" type="datetime-local" value="${item.endTs ? toLocalInputValue(item.endTs) : ''}" class="w-full px-3.5 py-2.5 rounded-2xl bg-[#F7F4EF] dark:bg-slate-800 text-sm" />
+                    </div>` : ''}
+                    <input id="editNote" type="text" value="${item.note || ''}" placeholder="Note" class="w-full px-3.5 py-2.5 rounded-2xl bg-[#F7F4EF] dark:bg-slate-800 text-sm" />
+                    <div class="flex gap-2">
+                        <button type="button" onclick="deleteLog('${item.id}')" class="px-4 py-3 rounded-2xl bg-rose-50 dark:bg-rose-950/40 text-rose-600 font-bold text-sm">Supprimer</button>
+                        <button type="button" onclick="saveEditLog('${item.id}')" class="flex-1 py-3 rounded-2xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 font-bold text-sm">Enregistrer</button>
+                    </div>
+                </div>
+            `);
+        }
+
+        function saveEditLog(id) {
+            const item = (state.logs || []).find(l => l.id === id);
+            if (!item) return;
+            const tsVal = document.getElementById('editTs').value;
+            if (tsVal) item.ts = new Date(tsVal).getTime();
+            const endEl = document.getElementById('editEndTs');
+            if (endEl && endEl.value) item.endTs = new Date(endEl.value).getTime();
+            const amtEl = document.getElementById('editAmount');
+            if (amtEl) item.amount = Number(amtEl.value || item.amount);
+            const medEl = document.getElementById('editMedName');
+            if (medEl) item.medName = medEl.value.trim() || item.medName;
+            item.note = document.getElementById('editNote').value.trim();
+            item.updatedAt = Date.now();
+            saveState();
             renderAll();
+            closeModal();
         }
 
-        function downloadJsonExport() {
-            try {
-                const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
-                const url = URL.createObjectURL(blob);
-                const a = document.createElement('a');
-                a.href = url;
-                a.download = `petit-nuage-${getLocalDayKey()}.json`;
-                document.body.appendChild(a);
-                a.click();
-                a.remove();
-                setTimeout(() => URL.revokeObjectURL(url), 1000);
-                const msg = document.getElementById('settingsMsg');
-                if (msg) msg.textContent = 'Export JSON téléchargé.';
-            } catch {
-                const msg = document.getElementById('settingsMsg');
-                if (msg) msg.textContent = "Impossible d'exporter le fichier.";
+        function deleteLog(id) {
+            state.logs = (state.logs || []).filter(l => l.id !== id);
+            saveState();
+            renderAll();
+            closeModal();
+        }
+
+        function openAppointmentsModal() {
+            const list = [...(state.appointments || [])].sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+            openModal(`
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="font-display font-bold text-lg">📅 Rendez-vous</h3>
+                    <button type="button" onclick="closeModal()" class="text-slate-400 font-bold">✕</button>
+                </div>
+                <div class="space-y-2 mb-4">
+                    ${list.length ? list.map(a => `
+                        <div class="flex items-center justify-between p-3 rounded-2xl bg-[#FAF8F4] dark:bg-slate-800/70">
+                            <div>
+                                <p class="text-xs font-bold">${a.title}</p>
+                                <p class="text-[11px] text-slate-500">${new Date(a.date + 'T00:00:00').toLocaleDateString('fr-FR')} ${a.time ? 'à ' + a.time : ''}</p>
+                            </div>
+                            <button type="button" onclick="deleteAppt('${a.id}')" class="text-rose-500 font-bold text-xs">✕</button>
+                        </div>
+                    `).join('') : `<p class="text-xs text-slate-400 text-center py-3">Aucun rendez-vous enregistré.</p>`}
+                </div>
+                <button type="button" onclick="openApptModal()" class="w-full py-3 rounded-2xl bg-amber-400 text-slate-950 font-bold text-sm">+ Ajouter un rendez-vous</button>
+            `);
+        }
+
+        function openApptModal() {
+            openModal(`
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="font-display font-bold text-lg">Nouveau RDV</h3>
+                    <button type="button" onclick="closeModal()" class="text-slate-400 font-bold">✕</button>
+                </div>
+                <div class="space-y-3">
+                    <input id="apptTitle" type="text" placeholder="Ex: Pédiatre, Vaccin" class="w-full px-3.5 py-2.5 rounded-2xl bg-[#F7F4EF] dark:bg-slate-800 text-sm" />
+                    <input id="apptDate" type="date" value="${localDateKey()}" class="w-full px-3.5 py-2.5 rounded-2xl bg-[#F7F4EF] dark:bg-slate-800 text-sm" />
+                    <input id="apptTime" type="time" value="10:00" class="w-full px-3.5 py-2.5 rounded-2xl bg-[#F7F4EF] dark:bg-slate-800 text-sm" />
+                    <button type="button" onclick="saveAppt()" class="w-full py-3 rounded-2xl bg-amber-400 text-slate-950 font-bold text-sm">Enregistrer</button>
+                </div>
+            `);
+        }
+
+        function saveAppt() {
+            const title = document.getElementById('apptTitle').value.trim();
+            const date = document.getElementById('apptDate').value;
+            const time = document.getElementById('apptTime').value;
+            if (!title || !date) return;
+            const id = 'appt_' + Date.now();
+            state.appointments.push({ id, title, date, time, updatedAt: Date.now() });
+            knownApptIds.add(id);
+            saveState();
+            renderAll();
+            closeModal();
+        }
+
+        function deleteAppt(id) {
+            state.appointments = (state.appointments || []).filter(a => a.id !== id);
+            saveState();
+            renderAll();
+            openAppointmentsModal();
+        }
+
+        function openGrowthModal() {
+            openModal(`
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="font-display font-bold text-lg">📏 Nouvelle mesure</h3>
+                    <button type="button" onclick="closeModal()" class="text-slate-400 font-bold">✕</button>
+                </div>
+                <div class="space-y-3">
+                    <input id="growthDate" type="date" value="${localDateKey()}" class="w-full px-3.5 py-2.5 rounded-2xl bg-[#F7F4EF] dark:bg-slate-800 text-sm" />
+                    <input id="growthWeight" type="number" step="0.01" placeholder="Poids (kg)" value="${state.profile.weightKg || ''}" class="w-full px-3.5 py-2.5 rounded-2xl bg-[#F7F4EF] dark:bg-slate-800 text-sm" />
+                    <input id="growthHeight" type="number" step="0.1" placeholder="Taille (cm)" value="${state.profile.heightCm || ''}" class="w-full px-3.5 py-2.5 rounded-2xl bg-[#F7F4EF] dark:bg-slate-800 text-sm" />
+                    <button type="button" onclick="saveGrowth()" class="w-full py-3 rounded-2xl bg-sky-500 text-white font-bold text-sm">Enregistrer</button>
+                </div>
+            `);
+        }
+
+        function saveGrowth() {
+            const date = document.getElementById('growthDate').value;
+            const weightKg = document.getElementById('growthWeight').value.trim();
+            const heightCm = document.getElementById('growthHeight').value.trim();
+            if (!date || (!weightKg && !heightCm)) return;
+            const id = 'g_' + Date.now();
+            state.growthHistory.push({ id, date, weightKg, heightCm, updatedAt: Date.now() });
+            knownGrowthIds.add(id);
+            if (weightKg) state.profile.weightKg = weightKg;
+            if (heightCm) state.profile.heightCm = heightCm;
+            saveState();
+            renderAll();
+            if (!document.getElementById('tab-charts').classList.contains('hidden')) {
+                renderCharts();
+                renderGrowthHistory();
             }
+            closeModal();
         }
 
-        function importDataJson(e) {
-            const file = e.target.files && e.target.files[0];
+        function deleteGrowth(id) {
+            state.growthHistory = (state.growthHistory || []).filter(g => g.id !== id);
+            saveState();
+            renderCharts();
+            renderGrowthHistory();
+        }
+
+        function handlePhotoUpload(event) {
+            const file = event.target.files && event.target.files[0];
             if (!file) return;
             const reader = new FileReader();
-            reader.onload = () => {
-                try {
-                    const data = JSON.parse(reader.result);
-                    state = { ...defaultState(), ...data };
-                    saveState(true);
-                    initFirebaseSync();
-                    closeModal();
-                    renderAll();
-                } catch {
+            reader.onload = e => {
+                const img = new Image();
+                img.onload = () => {
+                    const max = 256;
+                    const scale = Math.min(max / img.width, max / img.height, 1);
+                    const canvas = document.createElement('canvas');
+                    canvas.width = Math.round(img.width * scale);
+                    canvas.height = Math.round(img.height * scale);
+                    canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+                    state.profile.photoUrl = canvas.toDataURL('image/jpeg', 0.8);
+                    const prev = document.getElementById('settingsPhotoPreview');
+                    if (prev) { prev.src = state.profile.photoUrl; prev.classList.remove('hidden'); }
                     const msg = document.getElementById('settingsMsg');
-                    if (msg) msg.textContent = 'Fichier JSON invalide.';
-                }
+                    if (msg) msg.textContent = 'Photo prête — appuyez sur Enregistrer.';
+                };
+                img.src = e.target.result;
             };
-            reader.readAsText(file);
+            reader.readAsDataURL(file);
         }
 
-        function handleBackupRestore() {
-            const msg = document.getElementById('settingsMsg');
-            if (restoreBackupState()) {
-                if (msg) msg.textContent = 'Sauvegarde automatique restaurée.';
-            } else if (msg) {
-                msg.textContent = 'Aucune sauvegarde automatique trouvée.';
-            }
+        function removeBabyPhoto() {
+            state.profile.photoUrl = '';
+            const prev = document.getElementById('settingsPhotoPreview');
+            if (prev) prev.classList.add('hidden');
+            renderHeader();
+        }
+
+        function openSettingsModal() {
+            const p = state.profile || {};
+            openModal(`
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="font-display font-bold text-lg">⚙️ Réglages</h3>
+                    <button type="button" onclick="closeModal()" class="text-slate-400 font-bold">✕</button>
+                </div>
+                <div class="space-y-3">
+                    <div class="flex items-center gap-3">
+                        <img id="settingsPhotoPreview" src="${p.photoUrl || ''}" class="${p.photoUrl ? '' : 'hidden'} w-12 h-12 rounded-full object-cover border border-slate-200" />
+                        <label class="px-3 py-2 rounded-xl bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200 text-xs font-bold cursor-pointer">
+                            📷 Importer une photo
+                            <input type="file" accept="image/*" class="hidden" onchange="handlePhotoUpload(event)" />
+                        </label>
+                        ${p.photoUrl ? `<button type="button" onclick="removeBabyPhoto()" class="text-xs font-bold text-rose-500">Retirer</button>` : ''}
+                    </div>
+                    <input id="setName" type="text" value="${p.name || ''}" placeholder="Prénom" class="w-full px-3.5 py-2.5 rounded-2xl bg-[#F7F4EF] dark:bg-slate-800 text-sm" />
+                    <div class="grid grid-cols-2 gap-2">
+                        <select id="setSex" class="px-3 py-2.5 rounded-2xl bg-[#F7F4EF] dark:bg-slate-800 text-sm">
+                            <option value="girl" ${p.sex === 'girl' ? 'selected' : ''}>Fille</option>
+                            <option value="boy" ${p.sex === 'boy' ? 'selected' : ''}>Garçon</option>
+                        </select>
+                        <input id="setBirth" type="date" value="${p.birthDate || ''}" class="px-3 py-2.5 rounded-2xl bg-[#F7F4EF] dark:bg-slate-800 text-sm" />
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <input id="setWeight" type="number" step="0.1" value="${p.weightKg || ''}" placeholder="Poids (kg)" class="px-3.5 py-2.5 rounded-2xl bg-[#F7F4EF] dark:bg-slate-800 text-sm" />
+                        <input id="setHeight" type="number" step="0.5" value="${p.heightCm || ''}" placeholder="Taille (cm)" class="px-3.5 py-2.5 rounded-2xl bg-[#F7F4EF] dark:bg-slate-800 text-sm" />
+                    </div>
+                    <input id="setDoctorPhone" type="tel" value="${p.doctorPhone || ''}" placeholder="Téléphone du médecin / pédiatre" class="w-full px-3.5 py-2.5 rounded-2xl bg-[#F7F4EF] dark:bg-slate-800 text-sm" />
+                    <input id="setFamilyCode" type="text" value="${state.familyCode || ''}" placeholder="Code famille (synchro Firebase)" class="w-full px-3.5 py-2.5 rounded-2xl bg-[#F7F4EF] dark:bg-slate-800 text-sm" />
+                    <button type="button" onclick="requestPartnerNotifications()" class="w-full py-2.5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 text-xs font-bold">🔔 Activer les notifications partenaire</button>
+                    <p id="settingsMsg" class="text-[11px] text-center text-slate-500"></p>
+                    <button type="button" onclick="saveSettings()" class="w-full py-3 rounded-2xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 font-bold text-sm">Enregistrer</button>
+                    <button type="button" onclick="resetLocalData()" class="w-full py-2 rounded-2xl text-rose-500 text-xs font-bold">Réinitialiser les données locales</button>
+                </div>
+            `);
+        }
+
+        function saveSettings() {
+            state.profile.name = document.getElementById('setName').value.trim() || 'Bébé';
+            state.profile.sex = document.getElementById('setSex').value;
+            state.profile.birthDate = document.getElementById('setBirth').value;
+            state.profile.weightKg = document.getElementById('setWeight').value.trim();
+            state.profile.heightCm = document.getElementById('setHeight').value.trim();
+            state.profile.doctorPhone = document.getElementById('setDoctorPhone').value.trim();
+            const newCode = document.getElementById('setFamilyCode').value.trim();
+            const codeChanged = newCode !== state.familyCode;
+            state.familyCode = newCode;
+            saveState();
+            if (codeChanged) initFirebaseSync();
+            renderAll();
+            closeModal();
         }
 
         function resetLocalData() {
-            const btn = document.getElementById('resetBtn');
             if (!confirmResetPending) {
                 confirmResetPending = true;
-                if (btn) btn.textContent = 'Confirmer ?';
+                const msg = document.getElementById('settingsMsg');
+                if (msg) msg.textContent = 'Appuyez encore une fois sur Réinitialiser pour confirmer.';
                 return;
             }
+            localStorage.removeItem(STORAGE_KEY);
             state = defaultState();
-            saveLocalState();
-            closeModal();
+            confirmResetPending = false;
             renderAll();
+            closeModal();
         }
 
         function renderAll() {
             applyTheme();
             renderHeader();
             renderAppointmentsBanner();
-            updateSleepBanner();
+            updateSleepUI();
             renderStats();
             renderLogs();
-            if (!document.getElementById('tab-charts').classList.contains('hidden')) {
-                renderGrowthReminder();
-                renderWeeklySummary();
-                renderCharts();
-                renderGrowthHistory();
-            }
+            renderLogbook();
         }
 
-        window.addEventListener('DOMContentLoaded', () => {
-            ensureInitialGrowthEntry();
-            renderAll();
-            initFirebaseSync();
-        });
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('sw.js').catch(() => {});
+        }
+
+        knownLogIds = new Set((state.logs || []).map(l => l.id).filter(Boolean));
+        knownGrowthIds = new Set((state.growthHistory || []).map(g => g.id).filter(Boolean));
+        knownApptIds = new Set((state.appointments || []).map(a => a.id).filter(Boolean));
+
+        renderAll();
+        initFirebaseSync();
     </script>
 </body>
 </html>
