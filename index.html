@@ -418,19 +418,18 @@
 
         function sendNtfyNotification(message, title = 'Petit Nuage') {
             const topic = (state.ntfyTopic || '').trim();
-            if (!topic || !message) return;
-            const cleanTopic = topic.replace(/^https?:\/\/ntfy\.sh\//i, '').replace(/^\/+|\/+$/g, '');
-            if (!cleanTopic) return;
-            try {
-                fetch(`https://ntfy.sh/${encodeURIComponent(cleanTopic)}`, {
-                    method: 'POST',
-                    body: message,
-                    headers: {
-                        'Title': title,
-                        'Tags': 'baby_bottle,heart'
-                    }
-                }).catch(() => {});
-            } catch {}
+            if (!topic || !message) return Promise.resolve({ ok: false, reason: 'missing' });
+            const cleanTopic = topic
+                .replace(/^https?:\/\/(www\.)?ntfy\.sh\//i, '')
+                .replace(/^\/+|\/+$/g, '');
+            if (!cleanTopic) return Promise.resolve({ ok: false, reason: 'invalid' });
+            const url = `https://ntfy.sh/${encodeURIComponent(cleanTopic)}`;
+            return fetch(url, {
+                method: 'POST',
+                body: message
+            })
+                .then(res => ({ ok: res.ok, status: res.status, topic: cleanTopic }))
+                .catch(err => ({ ok: false, reason: err?.message || 'network', topic: cleanTopic }));
         }
 
         function showPartnerNotification(message) {
@@ -1620,8 +1619,15 @@
                 if (msg) msg.textContent = 'Entre d’abord un sujet ntfy privé.';
                 return;
             }
-            sendNtfyNotification(`Test Petit Nuage pour ${state.profile.name || 'Bébé'}`);
-            if (msg) msg.textContent = 'Test ntfy envoyé ! Vérifie l’app ntfy.';
+            if (msg) msg.textContent = 'Envoi du test ntfy…';
+            sendNtfyNotification(`Test Petit Nuage pour ${state.profile.name || 'Bébé'}`).then(res => {
+                if (!msg) return;
+                if (res.ok) {
+                    msg.textContent = `Test envoyé (${res.status}) sur "${res.topic}". Vérifie l’abonnement dans l’app ntfy.`;
+                } else {
+                    msg.textContent = `Échec ntfy (${res.status || res.reason}). Vérifie ta connexion ou un bloqueur.`;
+                }
+            });
         }
 
         function resetLocalData() {
