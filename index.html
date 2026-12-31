@@ -327,6 +327,7 @@
             return {
                 theme: 'light',
                 familyCode: '',
+                ntfyTopic: '',
                 profile: {
                     name: 'Rosalia',
                     sex: 'girl',
@@ -413,6 +414,23 @@
             if (item.type === 'diaper') return `Couche (${item.kind || 'Couche'})`;
             if (item.type === 'med') return `Soin : ${item.medName || 'Soin'}`;
             return 'Nouvelle entrée';
+        }
+
+        function sendNtfyNotification(message, title = 'Petit Nuage') {
+            const topic = (state.ntfyTopic || '').trim();
+            if (!topic || !message) return;
+            const cleanTopic = topic.replace(/^https?:\/\/ntfy\.sh\//i, '').replace(/^\/+|\/+$/g, '');
+            if (!cleanTopic) return;
+            try {
+                fetch(`https://ntfy.sh/${encodeURIComponent(cleanTopic)}`, {
+                    method: 'POST',
+                    body: message,
+                    headers: {
+                        'Title': title,
+                        'Tags': 'baby_bottle,heart'
+                    }
+                }).catch(() => {});
+            } catch {}
         }
 
         function showPartnerNotification(message) {
@@ -1061,7 +1079,9 @@
             lastAddedLogId = id;
             saveState();
             renderAll();
-            showUndoToast(describeLog(entry));
+            const desc = describeLog(entry);
+            showUndoToast(desc);
+            sendNtfyNotification(`${state.profile.name || 'Bébé'} : ${desc}`);
         }
 
         function showUndoToast(label) {
@@ -1087,6 +1107,7 @@
                 state.sleepStart = Date.now();
                 saveState();
                 renderAll();
+                sendNtfyNotification(`${state.profile.name || 'Bébé'} : Début de sommeil`);
             }
         }
 
@@ -1131,6 +1152,7 @@
             const end = Date.now();
             state.sleepStart = null;
             addLog({ type: 'sleep', ts: start, endTs: end });
+            sendNtfyNotification(`${state.profile.name || 'Bébé'} : Réveil (${formatDurationShort(end - start)})`);
         }
 
         function openModal(html) {
@@ -1506,14 +1528,16 @@
                             <option value="girl" ${p.sex === 'girl' ? 'selected' : ''}>Fille</option>
                             <option value="boy" ${p.sex === 'boy' ? 'selected' : ''}>Garçon</option>
                         </select>
-                        <input id="setBirth" type="date" value="${p.birthDate || ''}" class="px-3 py-2.5 rounded-2xl bg-[#F7F4EF] dark:bg-slate-800 text-sm" />
+                        <input id="setBirth" type="date" value="${p.birthDate || ''}" class="w-full px-3.5 py-2.5 rounded-2xl bg-[#F7F4EF] dark:bg-slate-800 text-sm" />
                     </div>
                     <div class="grid grid-cols-2 gap-2">
-                        <input id="setWeight" type="number" step="0.1" value="${p.weightKg || ''}" placeholder="Poids (kg)" class="px-3.5 py-2.5 rounded-2xl bg-[#F7F4EF] dark:bg-slate-800 text-sm" />
-                        <input id="setHeight" type="number" step="0.5" value="${p.heightCm || ''}" placeholder="Taille (cm)" class="px-3.5 py-2.5 rounded-2xl bg-[#F7F4EF] dark:bg-slate-800 text-sm" />
+                        <input id="setWeight" type="number" step="0.1" value="${p.weightKg || ''}" placeholder="Poids (kg)" class="w-full px-3.5 py-2.5 rounded-2xl bg-[#F7F4EF] dark:bg-slate-800 text-sm" />
+                        <input id="setHeight" type="number" step="0.5" value="${p.heightCm || ''}" placeholder="Taille (cm)" class="w-full px-3.5 py-2.5 rounded-2xl bg-[#F7F4EF] dark:bg-slate-800 text-sm" />
                     </div>
                     <input id="setDoctorPhone" type="tel" value="${p.doctorPhone || ''}" placeholder="Téléphone du médecin / pédiatre" class="w-full px-3.5 py-2.5 rounded-2xl bg-[#F7F4EF] dark:bg-slate-800 text-sm" />
                     <input id="setFamilyCode" type="text" value="${state.familyCode || ''}" placeholder="Code famille (synchro Firebase)" class="w-full px-3.5 py-2.5 rounded-2xl bg-[#F7F4EF] dark:bg-slate-800 text-sm" />
+                    <input id="setNtfyTopic" type="text" value="${state.ntfyTopic || ''}" placeholder="Sujet ntfy privé (ex: petit-nuage-rosalia-9f4k2x)" class="w-full px-3.5 py-2.5 rounded-2xl bg-[#F7F4EF] dark:bg-slate-800 text-sm" />
+                    <button type="button" onclick="testNtfyNotification()" class="w-full py-2.5 rounded-2xl bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 text-xs font-bold">🚀 Tester l'alerte ntfy (écran verrouillé)</button>
                     <button type="button" onclick="requestPartnerNotifications()" class="w-full py-2.5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 text-xs font-bold">🔔 Activer les notifications partenaire</button>
                     <div class="grid grid-cols-2 gap-2">
                         <button type="button" onclick="exportDataJSON()" class="py-2.5 rounded-2xl bg-[#F3EFE8] dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200">⬇️ Export JSON</button>
@@ -1581,10 +1605,23 @@
             const newCode = document.getElementById('setFamilyCode').value.trim();
             const codeChanged = newCode !== state.familyCode;
             state.familyCode = newCode;
+            state.ntfyTopic = (document.getElementById('setNtfyTopic')?.value || '').trim();
             saveState();
             if (codeChanged) initFirebaseSync();
             renderAll();
             closeModal();
+        }
+
+        function testNtfyNotification() {
+            const topicInput = (document.getElementById('setNtfyTopic')?.value || '').trim();
+            if (topicInput) state.ntfyTopic = topicInput;
+            const msg = document.getElementById('settingsMsg');
+            if (!state.ntfyTopic) {
+                if (msg) msg.textContent = 'Entre d’abord un sujet ntfy privé.';
+                return;
+            }
+            sendNtfyNotification(`Test Petit Nuage pour ${state.profile.name || 'Bébé'}`);
+            if (msg) msg.textContent = 'Test ntfy envoyé ! Vérifie l’app ntfy.';
         }
 
         function resetLocalData() {
